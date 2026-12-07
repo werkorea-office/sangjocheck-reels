@@ -10,7 +10,7 @@ def instagram():
     tok, ig = os.environ.get("META_TOKEN"), os.environ.get("IG_USER_ID", "17841478477414143")
     if not tok: print("인스타: 토큰 없음, 건너뜀"); return True
     r = requests.post(f"{G}/{ig}/media", data={"media_type": "REELS", "video_url": video_url, "caption": meta["caption"],
-                                               "share_to_feed": "true", "access_token": tok}).json()
+                                               "share_to_feed": "true", "thumb_offset": "1500", "access_token": tok}).json()
     cid = r.get("id")
     if not cid: print("인스타 컨테이너 실패:", r); return False
     for _ in range(40):  # 최대 약 6분 처리 대기

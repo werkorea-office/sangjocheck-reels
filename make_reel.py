@@ -48,7 +48,7 @@ async def main(idx):
     # 장면별 클립(이미지 + 목소리) → 이어 붙이기
     for i, (img, aud, d) in enumerate(parts):
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-t", f"{d:.2f}", "-i", img, "-i", aud,
-                        "-filter_complex", f"[1:a]apad=whole_dur={d:.2f}[a];[0:v]fade=t=in:d=0.25,format=yuv420p[v]",
+                        "-filter_complex", f"[1:a]apad=whole_dur={d:.2f}[a];[0:v]{'fade=t=in:d=0.25,' if i else ''}format=yuv420p[v]",
                         "-map", "[v]", "-map", "[a]", "-r", "30", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
                         "-c:a", "aac", "-ar", "44100", "-ac", "2", "-shortest", f"out/c{i}.mp4"], check=True)
     with open("out/list.txt", "w") as fp:
