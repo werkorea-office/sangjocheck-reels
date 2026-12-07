@@ -46,6 +46,6 @@ jobs:
         if: github.event.inputs.idx == '' && github.event.inputs.publish != 'false'
         run: |
           python -c "import json;s=json.load(open('state.json'));s['next']+=1;json.dump(s,open('state.json','w'))"
-          git pull -q --rebase && git add state.json && git commit -qm "다음 릴스 번호" && git push -q
+          git add state.json && git commit -qm "다음 릴스 번호" && git pull -q --rebase && git push -q
       - uses: actions/upload-artifact@v4
         with: { name: reel, path: out/reel.mp4 }
