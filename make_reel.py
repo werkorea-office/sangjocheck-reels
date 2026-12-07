@@ -11,19 +11,27 @@ f = lambda k, s: ImageFont.truetype(FONT[k], s, index=1)  # index 1 = 한국어
 VOICES = ["ko-KR-SunHiNeural", "ko-KR-InJoonNeural"]  # 여·남 번갈아
 
 def frame(base, title, body="", cta=False):
-    im = base.copy(); d = ImageDraw.Draw(im)
-    d.rectangle((0, 0, W, 10), fill=GOLD)
+    # 밝은 사진 + 가운데 흰 카드(진한 글씨) — 피드에서 눈에 띄도록
+    im = base.copy().convert("RGBA"); ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(ov)
+    tl, bl = title.split("\n"), (body.split("\n") if body else [])
+    h = 112 * len(tl) + (40 + 76 * len(bl) if bl else 0) + 140
+    top = (H - h) // 2 - 60
+    d.rounded_rectangle((70, top, W - 70, top + h), radius=44, fill=(255, 255, 255, 240))
+    d.rounded_rectangle((70, top, W - 70, top + 16), radius=8, fill=GOLD + (255,))
+    im = Image.alpha_composite(im, ov).convert("RGB"); d = ImageDraw.Draw(im)
+    d.rounded_rectangle((W // 2 - 150, 110, W // 2 + 150, 190), radius=40, fill=INK)
     d.text((W // 2, 150), "상조체크", font=f("Black", 44), fill=GOLD, anchor="mm")
-    y = 760 if body else 900
-    for line in title.split("\n"):
-        d.text((W // 2, y), line, font=f("Black", 84), fill="white", anchor="mm"); y += 112
-    y += 40
-    for line in (body.split("\n") if body else []):
-        d.text((W // 2, y), line, font=f("Bold", 52), fill=(230, 232, 240), anchor="mm"); y += 76
+    y = top + 70 + 56
+    for line in tl:
+        d.text((W // 2, y), line, font=f("Black", 80), fill=INK, anchor="mm"); y += 112
+    y += 40 - 56 + 38
+    for line in bl:
+        d.text((W // 2, y), line, font=f("Bold", 50), fill=(70, 78, 100), anchor="mm"); y += 76
     if cta:
         d.rounded_rectangle((170, 1500, 910, 1640), radius=70, fill=GOLD)
         d.text((W // 2, 1570), "프로필 링크 → 상조체크", font=f("Black", 52), fill=INK, anchor="mm")
-    d.text((W // 2, 1820), "sangjocheck.co.kr", font=f("Regular", 36), fill=(200, 204, 216), anchor="mm")
+    d.rounded_rectangle((W // 2 - 220, 1790, W // 2 + 220, 1850), radius=30, fill=(255, 255, 255))
+    d.text((W // 2, 1820), "sangjocheck.co.kr", font=f("Bold", 34), fill=INK, anchor="mm")
     return im
 
 def speakable(t):  # 화면 글자를 읽기 좋은 문장으로
@@ -36,7 +44,7 @@ async def main(idx):
     item = ALL[idx % len(ALL)]
     voice = VOICES[idx % 2]
     os.makedirs("out", exist_ok=True)
-    base = Image.blend(Image.open(f"assets/{item['bg']}.jpg").convert("RGB"), Image.new("RGB", (W, H), INK), 0.58)
+    base = Image.blend(Image.open(f"assets/{item['bg']}.jpg").convert("RGB"), Image.new("RGB", (W, H), INK), 0.12)
     scenes = list(item["scenes"]) + [(item["cta"], "")]
     parts = []
     for i, (t, b) in enumerate(scenes):
