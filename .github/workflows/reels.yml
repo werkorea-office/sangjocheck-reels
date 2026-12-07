@@ -1,0 +1,51 @@
+name: 상조체크 릴스 자동 발행
+on:
+  schedule:
+    - cron: "40 22 * * *"   # 한국 07:40 (오전 1편)
+    - cron: "20 11 * * *"   # 한국 20:20 (오후 1편)
+  workflow_dispatch:
+    inputs:
+      idx: { description: "특정 번호로 만들기(비우면 다음 차례)", required: false }
+      publish: { description: "실제 발행 여부", default: "true" }
+permissions:
+  contents: write
+concurrency: { group: reels, cancel-in-progress: false }
+jobs:
+  reel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 준비
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-cjk fonts-noto-cjk-extra >/dev/null
+          pip install -q edge-tts pillow requests
+      - name: 릴스 만들기
+        id: make
+        run: |
+          IDX="${{ github.event.inputs.idx }}"
+          [ -z "$IDX" ] && IDX=$(python -c "import json;print(json.load(open('state.json'))['next'])")
+          echo "idx=$IDX" >> $GITHUB_OUTPUT
+          python make_reel.py "$IDX"
+      - name: 영상 공개 저장 (인스타가 가져갈 주소)
+        id: store
+        run: |
+          F="media/$(TZ=Asia/Seoul date +%Y%m%d-%H%M)-${{ steps.make.outputs.idx }}.mp4"
+          mkdir -p media && cp out/reel.mp4 "$F"
+          git config user.name "sangjocheck-bot" && git config user.email "bot@sangjocheck.co.kr"
+          git add "$F" && git commit -qm "릴스 $F" && git push -q
+          echo "url=https://raw.githubusercontent.com/${{ github.repository }}/main/$F" >> $GITHUB_OUTPUT
+      - name: 발행 (인스타·유튜브)
+        if: github.event.inputs.publish != 'false'
+        env:
+          META_TOKEN: ${{ secrets.META_TOKEN }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: python publish.py "${{ steps.store.outputs.url }}"
+      - name: 다음 차례 기록
+        if: github.event.inputs.idx == '' && github.event.inputs.publish != 'false'
+        run: |
+          python -c "import json;s=json.load(open('state.json'));s['next']+=1;json.dump(s,open('state.json','w'))"
+          git pull -q --rebase && git add state.json && git commit -qm "다음 릴스 번호" && git push -q
+      - uses: actions/upload-artifact@v4
+        with: { name: reel, path: out/reel.mp4 }
