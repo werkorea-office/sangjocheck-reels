@@ -15,11 +15,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: 중복 방지 (최근 5시간 내 발행했으면 건너뜀)
+        id: chk
+        run: |
+          python -c "import json,time;s=json.load(open('state.json'));print('skip='+('1' if '${{ github.event.inputs.idx }}'=='' and time.time()-s.get('last',0)<5*3600 else '0'))" >> $GITHUB_OUTPUT
       - name: 준비
+        if: steps.chk.outputs.skip != '1'
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-cjk fonts-noto-cjk-extra >/dev/null
           pip install -q edge-tts pillow requests
       - name: 릴스 만들기
+        if: steps.chk.outputs.skip != '1'
         id: make
         run: |
           IDX="${{ github.event.inputs.idx }}"
@@ -27,6 +33,7 @@ jobs:
           echo "idx=$IDX" >> $GITHUB_OUTPUT
           python make_reel.py "$IDX"
       - name: 영상 공개 저장 (인스타가 가져갈 주소)
+        if: steps.chk.outputs.skip != '1'
         id: store
         run: |
           F="media/$(TZ=Asia/Seoul date +%Y%m%d-%H%M)-${{ steps.make.outputs.idx }}.mp4"
@@ -35,7 +42,7 @@ jobs:
           git add "$F" && git commit -qm "릴스 $F" && git push -q
           echo "url=https://raw.githubusercontent.com/${{ github.repository }}/main/$F" >> $GITHUB_OUTPUT
       - name: 발행 (인스타·유튜브)
-        if: github.event.inputs.publish != 'false'
+        if: steps.chk.outputs.skip != '1' && github.event.inputs.publish != 'false'
         env:
           META_TOKEN: ${{ secrets.META_TOKEN }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
@@ -43,9 +50,10 @@ jobs:
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
         run: python publish.py "${{ steps.store.outputs.url }}"
       - name: 다음 차례 기록
-        if: github.event.inputs.idx == '' && github.event.inputs.publish != 'false'
+        if: steps.chk.outputs.skip != '1' && github.event.inputs.idx == '' && github.event.inputs.publish != 'false'
         run: |
-          python -c "import json;s=json.load(open('state.json'));s['next']+=1;json.dump(s,open('state.json','w'))"
+          python -c "import json;s=json.load(open('state.json'));s['next']+=1;s['last']=int(__import__('time').time());json.dump(s,open('state.json','w'))"
           git add state.json && git commit -qm "다음 릴스 번호" && git pull -q --rebase && git push -q
       - uses: actions/upload-artifact@v4
+        if: steps.chk.outputs.skip != '1'
         with: { name: reel, path: out/reel.mp4 }
