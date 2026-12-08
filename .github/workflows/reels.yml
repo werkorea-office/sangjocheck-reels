@@ -53,7 +53,8 @@ jobs:
         if: steps.chk.outputs.skip != '1' && github.event.inputs.idx == '' && github.event.inputs.publish != 'false'
         run: |
           python -c "import json;s=json.load(open('state.json'));s['next']+=1;s['last']=int(__import__('time').time());json.dump(s,open('state.json','w'))"
-          git add state.json && git commit -qm "다음 릴스 번호" && git pull -q --rebase && git push -q
+          python -c "import json,os;from topics import ALL;a=ALL[${{ steps.make.outputs.idx }}%len(ALL)];f=json.load(open('feed.json')) if os.path.exists('feed.json') else [];f.append({'title':a['title'],'href':a['href']});json.dump(f[-30:],open('feed.json','w'),ensure_ascii=False)"
+          git add state.json feed.json && git commit -qm "다음 릴스 번호" && git pull -q --rebase && git push -q
       - uses: actions/upload-artifact@v4
         if: steps.chk.outputs.skip != '1'
         with: { name: reel, path: out/reel.mp4 }

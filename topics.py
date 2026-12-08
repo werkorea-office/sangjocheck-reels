@@ -9,9 +9,12 @@ SANG = [  # (용어, 한자, 고인, 위로할 때 부르는 말, 같은 말)
     ("부군상", "夫君喪", "남편", "부군", "남편상"), ("처상", "妻喪", "아내", "부인", "부인상"),
 ]
 
+SLUG = {"부친상": "bucheonsang", "모친상": "mochinsang", "빙부상": "bingbusang", "빙모상": "bingmosang", "시부상": "sibusang", "시모상": "simosang",
+        "조부상": "jobusang", "조모상": "jomosang", "외조부상": "oejobusang", "외조모상": "oejomosang", "부군상": "bugunsang", "처상": "cheosang"}
+
 def sang_reel(t):
     term, hanja, who, call, alias = t
-    return {"bg": "flower", "scenes": [
+    return {"bg": "flower", "href": f"/sang/{SLUG[term]}", "scenes": [
         (f"부고에 '{term}'이라고\n왔다면?", ""),
         (f"{term}({hanja})", f"{who}가\n돌아가신 상입니다"),
         (f"같은 말: {alias}" if alias else "부의금은?", "" if alias else "지인은 보통 5만 원,\n가까운 사이는 10만 원 이상"),
@@ -81,3 +84,11 @@ HOT = [
 ]
 ALL[2:2] = HOT  # 이미 발행한 0·1번 뒤에 끼워 넣음 (다음 차례 2번부터 인기 주제)
 _seen = set(); ALL = [a for a in ALL if not (a['caption'] in _seen or _seen.add(a['caption']))]  # 중복 제거
+
+# 사이트 연결 주소 (인스타 입구 페이지 /ig 에 표시)
+_HREF = [("부의금", "/condolence"), ("사칭", "/scam-alerts"), ("기한 3가지", "/after"), ("안심상속", "/after"), ("49재", "/memorial-dates"),
+         ("폐업 시 보상금", "/closed-company-guide"), ("부고", "/bugo"), ("조문 순서", "/condolence"), ("반려동물", "/"), ("장례식장", "/region"),
+         ("조의문구", "/condolence-message"), ("백부상", "/sang/baekbusang"), ("사망신고", "/after")]
+for a in ALL:
+    a.setdefault("href", next((h for k, h in _HREF if k in a["caption"]), "/"))
+    a["title"] = a["caption"].split(" #")[0]
