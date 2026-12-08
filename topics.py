@@ -86,9 +86,9 @@ ALL[2:2] = HOT  # 이미 발행한 0·1번 뒤에 끼워 넣음 (다음 차례 2
 _seen = set(); ALL = [a for a in ALL if not (a['caption'] in _seen or _seen.add(a['caption']))]  # 중복 제거
 
 # 사이트 연결 주소 (인스타 입구 페이지 /ig 에 표시)
-_HREF = [("부의금", "/condolence"), ("사칭", "/scam-alerts"), ("기한 3가지", "/after"), ("안심상속", "/after"), ("49재", "/memorial-dates"),
+_HREF = [("조의문구", "/condolence-message"), ("위로 문구", "/condolence-message"), ("부의금", "/condolence"), ("사칭", "/scam-alerts"), ("기한 3가지", "/after"), ("안심상속", "/after"), ("49재", "/memorial-dates"),
          ("폐업 시 보상금", "/closed-company-guide"), ("부고", "/bugo"), ("조문 순서", "/condolence"), ("반려동물", "/"), ("장례식장", "/region"),
          ("조의문구", "/condolence-message"), ("백부상", "/sang/baekbusang"), ("사망신고", "/after")]
 for a in ALL:
-    a.setdefault("href", next((h for k, h in _HREF if k in a["caption"]), "/"))
     a["title"] = a["caption"].split(" #")[0]
+    a.setdefault("href", next((h for k, h in _HREF if k in a["title"]), "/"))
