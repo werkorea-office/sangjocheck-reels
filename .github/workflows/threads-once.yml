@@ -1,0 +1,21 @@
+name: 스레드 글 1편 (수동)
+on:
+  workflow_dispatch:
+    inputs:
+      idx: { description: "원고 번호", required: true }
+permissions:
+  contents: write
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q requests cryptography
+      - env:
+          META_TOKEN: ${{ secrets.META_TOKEN }}
+          THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
+        run: |
+          mkdir -p out && echo '{"idx": ${{ github.event.inputs.idx }}}' > out/meta.json
+          python threads.py
+          git config user.name "sangjocheck-bot" && git config user.email "bot@sangjocheck.co.kr"
+          git add threads_token.enc && git commit -qm "스레드 토큰 저장" && git pull -q --rebase && git push -q || true
