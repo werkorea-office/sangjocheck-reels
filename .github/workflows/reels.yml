@@ -1,8 +1,9 @@
 name: 상조체크 릴스 자동 발행
 on:
   schedule:
-    - cron: "40 22 * * *"   # 한국 07:40 (오전 1편)
-    - cron: "20 11 * * *"   # 한국 20:20 (오후 1편)
+    - cron: "48 21 * * *"   # 한국 06:48 시작 → 07시 게시
+    - cron: "48 1 * * *"    # 한국 10:48 시작 → 11시 게시
+    - cron: "48 10 * * *"   # 한국 19:48 시작 → 20시 게시
   workflow_dispatch:
     inputs:
       idx: { description: "특정 번호로 만들기(비우면 다음 차례)", required: false }
@@ -15,10 +16,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: 중복 방지 (최근 5시간 내 발행했으면 건너뜀)
+      - name: 중복 방지 (최근 3시간 내 발행했으면 건너뜀)
         id: chk
         run: |
-          python -c "import json,time;s=json.load(open('state.json'));print('skip='+('1' if '${{ github.event.inputs.idx }}'=='' and time.time()-s.get('last',0)<5*3600 else '0'))" >> $GITHUB_OUTPUT
+          python -c "import json,time;s=json.load(open('state.json'));print('skip='+('1' if '${{ github.event.inputs.idx }}'=='' and time.time()-s.get('last',0)<3*3600 else '0'))" >> $GITHUB_OUTPUT
       - name: 준비
         if: steps.chk.outputs.skip != '1'
         run: |
