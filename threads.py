@@ -15,8 +15,15 @@ def load():
 def save(d):
     open(ENC, "wb").write(f.encrypt(json.dumps(d).encode()))
 
-def post(tok, text, reply_to=None):
+def casual(t):  # 스레드 말투(반말)로
+    for a, b in (("하셨나요", "했어"), ("하세요", "해"), ("입니다", "이야"), ("습니다", "어"), ("있어요", "있어"), ("없어요", "없어"),
+                 ("돼요", "돼"), ("에요", "야"), ("예요", "야"), ("나요?", "?"), ("까요?", "까?"), ("마세요", "마"), ("주세요", "줘")):
+        t = t.replace(a, b)
+    return t
+
+def post(tok, text, reply_to=None, tag=None):
     data = {"media_type": "TEXT", "text": text, "access_token": tok}
+    if tag: data["topic_tag"] = tag
     if reply_to: data["reply_to_id"] = reply_to
     c = requests.post(f"{G}/me/threads", data=data).json()
     if "id" not in c: raise SystemExit(f"스레드 생성 실패: {c.get('error', {}).get('message')}")
@@ -33,12 +40,13 @@ if time.time() - d["r"] > 7 * 86400:  # 60일 만료 전 주 1회 갱신
 save(d)
 
 a = ALL[json.load(open("out/meta.json"))["idx"] % len(ALL)]
-lines = [a["title"], ""]
+# 노출 공식: 첫 줄 공감 질문(반말) → 짧은 핵심 → 댓글 유도 질문, 주제 태그 1개, 링크는 답글
+lines = [casual(a["scenes"][0][0].replace("\n", " ")), ""]
 for t, b in a["scenes"][1:]:
-    lines.append("▪ " + t.replace("\n", " "))
-    if b: lines.append(b.replace("\n", " "))
-lines += ["", "필요한 분께 공유해 주세요 🙏"]
-pid = post(d["t"], "\n".join(lines)[:490])
+    lines.append("✔ " + casual(t.replace("\n", " ")) + (" — " + casual(b.replace("\n", " ")) if b else ""))
+lines += ["", "다들 이럴 때 어떻게 해? 댓글로 알려줘 👇", "(저장해두면 급할 때 바로 꺼내 봄)"]
+tag = next((w[1:] for w in a["caption"].split() if w.startswith("#") and w != "#상조체크"), None)
+pid = post(d["t"], "\n".join(lines)[:490], tag=tag)
 print("스레드 발행:", pid)
-post(d["t"], f"자세히 보기 👉 https://sangjocheck.co.kr{a['href']}", reply_to=pid)
+post(d["t"], f"정리본은 여기 👉 https://sangjocheck.co.kr{a['href']}", reply_to=pid)
 print("링크 답글 완료")
