@@ -92,3 +92,12 @@ _HREF = [("조의문구", "/condolence-message"), ("위로 문구", "/condolence
 for a in ALL:
     a["title"] = a["caption"].split(" #")[0]
     a.setdefault("href", next((h for k, h in _HREF if k in a["title"]), "/"))
+
+# 2026-12-09 반응 반영: "부고에 'OO상'이라고 왔다면?"형(상 용어)이 조회 최상위 → 남은 편은 상 용어 2편 : 생활정보 1편 비율로 재편성
+_DONE = 6
+_rest = ALL[_DONE:]
+_s = [a for a in _rest if a["href"].startswith("/sang/")]; _o = [a for a in _rest if not a["href"].startswith("/sang/")]
+_new = []
+while _s or _o:
+    _new += _s[:2]; _s = _s[2:]; _new += _o[:1]; _o = _o[1:]
+ALL = ALL[:_DONE] + _new

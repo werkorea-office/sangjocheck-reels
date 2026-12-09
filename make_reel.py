@@ -51,7 +51,7 @@ async def main(idx):
         cta = i == len(scenes) - 1
         frame(base, t, b, cta).save(f"out/s{i}.png")
         say = speakable(t + ". " + b) if not cta else speakable(t) + ". 프로필 링크의 상조체크에서 확인하세요."
-        await edge_tts.Communicate(say, voice, rate="+4%").save(f"out/a{i}.mp3")
+        await edge_tts.Communicate(say, voice, rate="+12%").save(f"out/a{i}.mp3")
         parts.append((f"out/s{i}.png", f"out/a{i}.mp3", dur(f"out/a{i}.mp3") + 0.5))
     # 장면별 클립(이미지 + 목소리) → 이어 붙이기
     for i, (img, aud, d) in enumerate(parts):

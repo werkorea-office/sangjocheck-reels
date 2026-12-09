@@ -9,7 +9,7 @@ ok = True
 def instagram():
     tok, ig = os.environ.get("META_TOKEN"), os.environ.get("IG_USER_ID", "17841478477414143")
     if not tok: print("인스타: 토큰 없음, 건너뜀"); return True
-    r = requests.post(f"{G}/{ig}/media", data={"media_type": "REELS", "video_url": video_url, "caption": meta["caption"],
+    r = requests.post(f"{G}/{ig}/media", data={"media_type": "REELS", "video_url": video_url, "caption": "📌 저장해두면 급할 때 바로 꺼내 봐요\n\n" + meta["caption"] + "\n\n👉 자세한 내용은 프로필 링크",
                                                "share_to_feed": "true", "thumb_offset": "1500", "access_token": tok}).json()
     cid = r.get("id")
     if not cid: print("인스타 컨테이너 실패:", r); return False
