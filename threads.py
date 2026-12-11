@@ -44,7 +44,7 @@ a = ALL[json.load(open("out/meta.json"))["idx"] % len(ALL)]
 lines = [casual(a["scenes"][0][0].replace("\n", " ")), ""]
 for t, b in a["scenes"][1:]:
     lines.append("✔ " + casual(t.replace("\n", " ")) + (" — " + casual(b.replace("\n", " ")) if b else ""))
-lines += ["", "다들 이럴 때 어떻게 해? 댓글로 알려줘 👇", "(저장해두면 급할 때 바로 꺼내 봄)"]
+lines += ["", f"📍 {a.get('region', '우리 지역')} 장례식장·부고 정보도 정리해 뒀어", "", "다들 이럴 때 어떻게 해? 댓글로 알려줘 👇", "(저장해두면 급할 때 바로 꺼내 봄)"]
 tag = next((w[1:] for w in a["caption"].split() if w.startswith("#") and w != "#상조체크"), None)
 pid = post(d["t"], "\n".join(lines)[:490], tag=tag)
 print("스레드 발행:", pid)
