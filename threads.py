@@ -40,11 +40,16 @@ if time.time() - d["r"] > 7 * 86400:  # 60일 만료 전 주 1회 갱신
 save(d)
 
 a = ALL[json.load(open("out/meta.json"))["idx"] % len(ALL)]
-# 노출 공식: 첫 줄 공감 질문(반말) → 짧은 핵심 → 댓글 유도 질문, 주제 태그 1개, 링크는 답글
-lines = [casual(a["scenes"][0][0].replace("\n", " ")), ""]
-for t, b in a["scenes"][1:]:
-    lines.append("✔ " + casual(t.replace("\n", " ")) + (" — " + casual(b.replace("\n", " ")) if b else ""))
-lines += ["", f"📍 {a.get('region', '우리 지역')} 장례식장·부고 정보도 정리해 뒀어", "", "다들 이럴 때 어떻게 해? 댓글로 알려줘 👇", "(저장해두면 급할 때 바로 꺼내 봄)"]
+# 2026-12-13 개편: 하루 1회(11시대)만, 짧은 대화형 — 첫 줄 질문 + 핵심 2줄 + 되묻기. 목록·태그 남발 없이
+import datetime as _dt
+_h = (_dt.datetime.utcnow() + _dt.timedelta(hours=9)).hour
+if os.environ.get("THREADS_FORCE") != "1" and not (10 <= _h <= 12):
+    print("스레드: 11시대에만 발행, 건너뜀"); raise SystemExit(0)
+sc = a["scenes"]
+lines = [casual(sc[0][0].replace("\n", " "))]
+for t, b in sc[1:3]:
+    lines.append(casual((t + (" — " + b if b else "")).replace("\n", " ")))
+lines += ["", "이거 처음 알았던 사람 나만 아니지? 😅"]
 tag = next((w[1:] for w in a["caption"].split() if w.startswith("#") and w != "#상조체크"), None)
 pid = post(d["t"], "\n".join(lines)[:490], tag=tag)
 print("스레드 발행:", pid)
