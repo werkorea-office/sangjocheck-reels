@@ -4,7 +4,6 @@ import { ensureLedger, newToken, cleanRows, allow, clientIp } from "@/lib/ledger
 
 export const dynamic = "force-dynamic";
 const bad = (m, s = 400) => NextResponse.json({ error: m }, { status: s });
-const bugoIdOf = (v) => { const m = String(v || "").match(/bugo\/([^/?#\s]+)/); return (m ? m[1] : String(v || "").trim()).slice(0, 80) || null; };
 
 // 상주 전용 조의금 장부 — 관리 링크(토큰)를 가진 사람만 열람·수정
 export async function GET(request) {
@@ -20,19 +19,23 @@ export async function POST(request) {
   const b = await request.json().catch(() => ({}));
   if (!b.token) {
     if (!(await allow([[`lg:${clientIp(request.headers)}`, 86400, 10]]))) return bad("잠시 후 다시 해 주세요.", 429);
+    let bugoId = null;
+    if (b.bugoId) {
+      // 부고장 발행자(수정 토큰 보유자)만 그 부고장의 방명록을 장부에 연결할 수 있다
+      const [p] = await prisma.$queryRawUnsafe("SELECT id FROM bugo_publications WHERE id=$1 AND edit_token=$2", String(b.bugoId).slice(0, 40), String(b.bugoToken || "").slice(0, 60));
+      if (!p) return bad("부고장 확인에 실패했습니다.", 403);
+      const [ex] = await prisma.$queryRawUnsafe("SELECT token FROM bugo_ledger WHERE bugo_id=$1", p.id);
+      if (ex) return NextResponse.json({ token: ex.token });
+      bugoId = p.id;
+    }
     const token = newToken();
-    await prisma.$executeRawUnsafe("INSERT INTO bugo_ledger (token, title) VALUES ($1,$2)", token, String(b.title || "조의금 장부").slice(0, 40));
+    await prisma.$executeRawUnsafe("INSERT INTO bugo_ledger (token, title, bugo_id) VALUES ($1,$2,$3)", token, String(b.title || "조의금 장부").slice(0, 40), bugoId);
     return NextResponse.json({ token });
   }
   const [l] = await prisma.$queryRawUnsafe("SELECT bugo_id FROM bugo_ledger WHERE token=$1", String(b.token));
   if (!l) return bad("장부를 찾을 수 없습니다.", 404);
   if (b.rows) await prisma.$executeRawUnsafe("UPDATE bugo_ledger SET rows=$2::jsonb, updated_at=now() WHERE token=$1", b.token, JSON.stringify(cleanRows(b.rows)));
   if (b.title) await prisma.$executeRawUnsafe("UPDATE bugo_ledger SET title=$2 WHERE token=$1", b.token, String(b.title).slice(0, 40));
-  if (b.bugo !== undefined && !l.bugo_id) {
-    const id = bugoIdOf(b.bugo);
-    try { await prisma.$executeRawUnsafe("UPDATE bugo_ledger SET bugo_id=$2 WHERE token=$1", b.token, id); }
-    catch { return bad("이 부고장은 이미 다른 장부에 연결되어 있습니다."); }
-  }
   if (b.hide && l.bugo_id) await prisma.$executeRawUnsafe("UPDATE bugo_guestbook SET hidden=NOT hidden WHERE id=$1 AND bugo_id=$2", Number(b.hide), l.bugo_id);
   return NextResponse.json({ ok: true });
 }

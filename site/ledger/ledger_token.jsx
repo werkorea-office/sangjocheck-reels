@@ -24,7 +24,7 @@ export default function Ledger() {
   const { token } = useParams();
   const [d, setD] = useState(null), [err, setErr] = useState(""), [saved, setSaved] = useState("");
   const [queue, setQueue] = useState([]), [reading, setReading] = useState(0);
-  const [tpl, setTpl] = useState(DEF), [sign, setSign] = useState(""), [bugo, setBugo] = useState(""), [tab, setTab] = useState("book");
+  const [tpl, setTpl] = useState(DEF), [sign, setSign] = useState(""), [tab, setTab] = useState("book");
   const timer = useRef(null);
   const load = () => fetch("/api/ledger?token=" + token).then((r) => r.json()).then((j) => (j.error ? setErr(j.error) : setD(j)));
   useEffect(() => { try { localStorage.setItem("ledger", token); } catch {} load(); }, [token]);
@@ -155,11 +155,7 @@ export default function Ledger() {
         <div style={card}>
           <b>부고장 방명록</b>
           {!d.bugo_id ? (
-            <div>
-              <p style={{ fontSize: 13.5, color: sub }}>상조체크에서 만든 부고장 링크를 넣으면 조문객이 남긴 위로의 말을 여기서 모아 보고, 원치 않는 글은 숨길 수 있습니다.</p>
-              <input value={bugo} onChange={(e) => setBugo(e.target.value)} placeholder="부고장 링크 붙여넣기" style={{ ...cell, marginBottom: 8 }} />
-              <button style={btn()} onClick={() => post({ bugo }).then((j) => (j.error ? alert(j.error) : load()))}>연결하기</button>
-            </div>
+            <p style={{ fontSize: 13.5, color: sub }}>상조체크에서 부고장을 만드셨다면, 부고장 발행 화면의 ‘③ 상주 전용 조의금 장부’ 버튼으로 장부를 열어 주세요. 조문객이 남긴 위로의 말이 이곳에 자동으로 모입니다.</p>
           ) : (
             <div>
               <p style={{ fontSize: 13.5, color: sub }}>{d.guest.length}개의 위로의 말</p>
