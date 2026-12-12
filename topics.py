@@ -14,7 +14,7 @@ SLUG = {"부친상": "bucheonsang", "모친상": "mochinsang", "빙부상": "bin
 
 def sang_reel(t):
     term, hanja, who, call, alias = t
-    return {"bg": "flower", "href": f"/sang/{SLUG[term]}", "scenes": [
+    return {"bg": "flower", "href": f"/sang/{SLUG[term]}" if term in SLUG else "/sang", "scenes": [
         (f"부고에 '{term}'이라고\n왔다면?", ""),
         (f"{term}({hanja})", f"{who}가\n돌아가신 상입니다"),
         (f"같은 말: {alias}" if alias else "부의금은?", "" if alias else "지인은 보통 5만 원,\n가까운 사이는 10만 원 이상"),
@@ -110,3 +110,14 @@ for _i, _a in enumerate(ALL):
     _a["region"] = _r
     if "📍" not in _a["caption"]:
         _a["caption"] = _a["caption"].replace(" #상조체크", f" #{_r}장례식장 #{_r}부고 #상조체크") + f"\n📍 {_r} 장례식장·부고 정보도 상조체크에서"
+
+# 2026-12-13 반응 반영: '시모상'(1,333회)·'외조부상'·'조부상' 등 상 용어 편이 압도적 → 상 용어 추가, 다음 차례부터 우선 편성
+MORE_SANG = [("백모상", "伯母喪", "큰어머니", "큰어머님", ""), ("숙모상", "叔母喪", "작은어머니", "작은어머님", ""),
+             ("고모상", "姑母喪", "아버지의 누이, 고모", "고모님", ""), ("이모상", "姨母喪", "어머니의 자매, 이모", "이모님", ""),
+             ("외숙부상", "外叔父喪", "어머니의 남자 형제, 외삼촌", "외숙부님", "외삼촌상"),
+             ("처조부상", "妻祖父喪", "아내의 할아버지", "처조부님", ""), ("처조모상", "妻祖母喪", "아내의 할머니", "처조모님", "")]
+_new = [sang_reel(t) for t in MORE_SANG]
+for a in _new: a["title"] = a["caption"].split(" #")[0]
+_n = 19  # 추가 시점의 다음 차례 번호(고정 — 매번 바뀌면 같은 편이 반복됨)
+_seen2 = {a["caption"] for a in ALL}
+ALL[_n:_n] = [a for a in _new if a["caption"] not in _seen2]
