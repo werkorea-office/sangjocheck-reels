@@ -1,0 +1,3 @@
+{
+  "crons": [{ "path": "/nugahae/api/cron/cleanup", "schedule": "0 19 * * *" }]
+}

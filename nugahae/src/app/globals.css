@@ -1,0 +1,81 @@
+@import "tailwindcss";
+@import "@fontsource/nanum-pen-script/400.css";
+
+/* 누가해 디자인 토큰 — 게시판 종이 당번표 */
+:root {
+  --font-scale: 1;
+  --ink: #1e2a55;        /* 남색 잉크: 글자·선 */
+  --ink-soft: #4a5578;
+  --line: #c9d3e3;       /* 당번표 칸 선 */
+  --paper: #ffffff;
+  --page-alt: #f3f6fa;   /* 서늘한 종이색(크림 아님) */
+  --marker: #ffe36e;     /* 형광펜: 빈칸 */
+  --marker-deep: #f5c518;
+  --stamp: #c8372d;      /* 인주 빨강: 마감 도장에만 */
+  --ok: #2f7d3b;
+  --brand-from: #fcd34d;
+  --brand-to: #f59e0b;
+}
+
+@theme inline {
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-hand: "Nanum Pen Script", "Pretendard Variable", cursive;
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-line: var(--line);
+  --color-paper: var(--paper);
+  --color-page-alt: var(--page-alt);
+  --color-marker: var(--marker);
+  --color-marker-deep: var(--marker-deep);
+  --color-stamp: var(--stamp);
+  --color-ok: var(--ok);
+}
+
+html { font-size: calc(18px * var(--font-scale)); }
+body {
+  font-family: var(--font-sans);
+  color: var(--ink);
+  background: var(--paper);
+  word-break: keep-all;
+  line-height: 1.6;
+}
+:focus-visible { outline: 3px solid var(--marker-deep); outline-offset: 2px; border-radius: 6px; }
+
+/* 손글씨 이름: 펜으로 적히는 효과 */
+.hand { font-family: var(--font-hand); font-size: 1.55rem; line-height: 1; color: var(--ink); }
+.write-in { animation: write-in 0.7s steps(12, end) both; clip-path: inset(0 100% 0 0); }
+@keyframes write-in { to { clip-path: inset(0 0 0 0); } }
+
+/* 빈칸 형광펜 */
+.marker-cell {
+  background: linear-gradient(transparent 18%, var(--marker) 18%, var(--marker) 82%, transparent 82%);
+}
+
+/* 마감 도장 */
+.stamp {
+  color: var(--stamp);
+  border: 2.5px solid var(--stamp);
+  border-radius: 999px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  transform: rotate(-8deg);
+}
+.stamp-in { animation: stamp-in 0.35s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes stamp-in { from { transform: rotate(-8deg) scale(1.8); opacity: 0; } to { transform: rotate(-8deg) scale(1); opacity: 1; } }
+
+/* 모눈 바탕(첫 화면 위쪽만) */
+.grid-paper {
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--page-alt) 1px, transparent 1px),
+    linear-gradient(90deg, var(--page-alt) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
