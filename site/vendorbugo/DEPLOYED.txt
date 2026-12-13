@@ -1,0 +1,1 @@
+배포 완료: dpl_GSP7ZFLkQKo3GJ3VRPGicEUyxJws (2026-12-13 15:16) — 발행 API·편집기·부고장 화면·관리자 API/화면 패치
