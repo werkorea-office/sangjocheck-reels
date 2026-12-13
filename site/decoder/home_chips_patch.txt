@@ -1,0 +1,8 @@
+[홈 app/page.jsx — BugoDecoder 아래 회색 글자 링크 줄 교체안]
+찾을 것: <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 12px", margin: "8px 4px 22px", fontSize: 13, color: "#5B6275" }}> ... </div>
+바꿀 것: 한 줄 가로 스크롤 칩(줄바꿈 없음)
+<div style={{ display: "flex", gap: 8, overflowX: "auto", margin: "10px 0 22px", padding: "2px 0 4px", WebkitOverflowScrolling: "touch", scrollbarWidth: "none" }}>
+  {[["/sang", "🔍 OO상 사전"], ["/blog/condolence-calculator", "💰 부의금 계산기"], ["/condolence-message", "💬 위로 문구"], ["/board/etiquette", "🙏 조문 예절"], ["/bugo-check", "🛡️ 링크 안전"]].map(([h, l]) => (
+    <Link key={h} href={h} style={{ flex: "0 0 auto", padding: "9px 13px", borderRadius: 999, background: "#fff", border: "1.5px solid #E3B95A", color: "#121934", fontSize: 13.5, fontWeight: 800, textDecoration: "none", whiteSpace: "nowrap" }}>{l}</Link>
+  ))}
+</div>
