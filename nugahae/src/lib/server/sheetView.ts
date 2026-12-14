@@ -1,12 +1,12 @@
 import "server-only";
 import { sql } from "./db";
 
-export interface SlotView { id: string; label: string; capacity: number | null; confirmed: string[]; waitlist: string[] }
+export interface SlotView { id: string; label: string; capacity: number | null; date: string | null; confirmed: string[]; waitlist: string[]; swap: string[] }
 export interface SheetView {
   id: string; title: string; creatorName: string | null; memo: string | null; location: string | null;
   startsAt: string | null; deadlineAt: string | null; mode: "claim" | "attend" | "choose"; genre: string;
   multiSelect: boolean; askPhone4: boolean; waitlist: boolean; closed: boolean; decidedSlotId: string | null;
-  slots: SlotView[]; me: { name: string | null; slotIds: string[] };
+  slots: SlotView[]; me: { name: string | null; slotIds: string[]; swapSlotIds: string[] };
 }
 
 export async function loadSheet(slug: string, device: string | null): Promise<SheetView | null> {
@@ -17,10 +17,10 @@ export async function loadSheet(slug: string, device: string | null): Promise<Sh
   }[]>`select id, title, creator_name, decided_slot_id, memo, location, starts_at, deadline_at, mode, genre, multi_select, ask_phone4, waitlist, hide_names,
         sheet_is_closed(sheets) as closed from sheets where slug = ${slug}`;
   if (!s) return null;
-  const slots = await sql<{ id: string; label: string; capacity: number | null }[]>`
-    select id, label, capacity from slots where sheet_id = ${s.id} order by position`;
-  const ups = await sql<{ slot_id: string; name: string; status: string; device_id: string }[]>`
-    select slot_id, name, status, device_id from signups where sheet_id = ${s.id} order by created_at, id`;
+  const slots = await sql<{ id: string; label: string; capacity: number | null; date: string | null }[]>`
+    select id, label, capacity, to_char(slot_date, 'YYYY-MM-DD') as date from slots where sheet_id = ${s.id} order by position`;
+  const ups = await sql<{ slot_id: string; name: string; status: string; device_id: string; swap: boolean }[]>`
+    select slot_id, name, status, device_id, swap from signups where sheet_id = ${s.id} order by created_at, id`;
   if (device) {
     await sql`insert into sheet_views (sheet_id, device_id, day) values (${s.id}, ${device}, (now() at time zone 'Asia/Seoul')::date)
               on conflict do nothing`;
@@ -36,8 +36,9 @@ export async function loadSheet(slug: string, device: string | null): Promise<Sh
       ...sl,
       confirmed: ups.filter((u) => u.slot_id === sl.id && u.status === "confirmed").map((u) => shown(u.name)),
       waitlist: ups.filter((u) => u.slot_id === sl.id && u.status === "waitlist").map((u) => shown(u.name)),
+      swap: ups.filter((u) => u.slot_id === sl.id && u.status === "confirmed" && u.swap).map((u) => shown(u.name)),
     })),
-    me: { name: mine[0]?.name ?? null, slotIds: mine.map((u) => u.slot_id) },
+    me: { name: mine[0]?.name ?? null, slotIds: mine.map((u) => u.slot_id), swapSlotIds: mine.filter((u) => u.swap).map((u) => u.slot_id) },
   };
 }
 

@@ -89,6 +89,8 @@ create table if not exists signups (
 );
 create index if not exists signups_sheet_idx on signups (sheet_id);
 create index if not exists signups_slot_idx on signups (slot_id, status, created_at);
+alter table signups add column if not exists swap boolean not null default false;
+
 
 create table if not exists sheet_views (
   sheet_id uuid not null references sheets(id) on delete cascade,
