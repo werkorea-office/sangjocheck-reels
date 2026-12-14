@@ -12,7 +12,7 @@ function real(): Sql {
   if (globalThis.__nugahaeSql) return globalThis.__nugahaeSql;
   const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL 환경변수가 없습니다.");
-  const s = postgres(url, { prepare: false, max: 5, idle_timeout: 20, connection: { search_path: "nugahae,public" } });
+  const s = postgres(url, { prepare: false, max: 5, idle_timeout: 20 });
   globalThis.__nugahaeSql = s;
   return s;
 }

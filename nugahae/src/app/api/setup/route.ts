@@ -6,7 +6,7 @@ import { MIGRATION } from "@/lib/server/migration";
 export async function POST() {
   try {
     await sql.unsafe(MIGRATION);
-    const [r] = await sql`select count(*)::int as n from information_schema.tables where table_schema = 'nugahae'`;
+    const [r] = await sql`select count(*)::int as n from information_schema.tables where table_schema = 'public'`;
     return NextResponse.json({ ok: true, tables: r.n });
   } catch (e) {
     return NextResponse.json({ ok: false, error: String((e as Error).message).slice(0, 200) }, { status: 500 });

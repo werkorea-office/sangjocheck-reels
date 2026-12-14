@@ -3,8 +3,6 @@ export const MIGRATION = `-- 우리의 AI v5 스키마 — 중심 객체: 신청
 -- 접근 모델: 서버만 DATABASE_URL(소유자)로 접근. anon/authenticated 는 RLS(정책 0개)+권한 회수로 전면 차단.
 
 create extension if not exists pgcrypto;
-create schema if not exists nugahae;
-set search_path to nugahae, public;
 
 -- ───────── 모임(고정 링크) ─────────
 create table if not exists groups (
