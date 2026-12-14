@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
       }),
       signal: AbortSignal.timeout(30_000),
     });
-    if (!r.ok) return fail(502, "AI_ERROR", "사진을 읽지 못했어요. 잠시 후 다시 해 보시거나 한 줄로 써 주세요.");
+    if (!r.ok) { console.error("parse-photo upstream", r.status, (await r.text()).slice(0, 300)); return fail(502, `AI_ERROR_${r.status}`, "사진을 읽지 못했어요. 잠시 후 다시 해 보시거나 한 줄로 써 주세요."); }
     const j = (await r.json()) as { content?: Array<{ type: string; text?: string }> };
     text = (j.content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("");
   } catch {
