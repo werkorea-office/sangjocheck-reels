@@ -160,7 +160,7 @@ export function SignupSheet({ slug }: { slug: string }) {
         onEmptyClick={v.closed ? undefined : pick}
         onFullClick={v.closed ? undefined : pick}
       />
-      {!v.closed && v.slots.some((s) => s.swap.length) && (
+      {!v.closed && v.slots.some((s) => s.swap.some((n) => n !== v.me.name)) && (
         <div className="mt-4 rounded-xl border-2 border-stamp bg-paper p-4">
           <p className="font-extrabold text-stamp">🔁 대신 맡아 주실 분을 찾아요</p>
           <ul className="mt-2 space-y-2">
