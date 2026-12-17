@@ -15,6 +15,7 @@ export interface GenreInfo {
 export const GENRES: GenreInfo[] = [
   {
     key: "church",
+    image: "/nugahae/images/genre-church.webp",
     name: "교회·성당",
     pitch: "주일 주방·주차·성가대 간식 당번",
     color: "#2B3A8C",
@@ -56,6 +57,7 @@ export const GENRES: GenreInfo[] = [
   },
   {
     key: "school",
+    image: "/nugahae/images/genre-school.webp",
     name: "학교·학부모",
     pitch: "교통봉사·급식 모니터링 신청",
     color: "#1F6E99",
@@ -69,6 +71,7 @@ export const GENRES: GenreInfo[] = [
   },
   {
     key: "welfare",
+    image: "/nugahae/images/genre-welfare.webp",
     name: "복지관·봉사",
     pitch: "오전조·오후조 배정, 행사 지원",
     color: "#6B3FA0",
