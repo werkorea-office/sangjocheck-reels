@@ -11,10 +11,10 @@ export default function Home() {
       <header className="sticky top-0 z-10 border-b border-line bg-paper/95 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-3">
           <Logo />
-          <span className="flex items-center gap-2">
-            <Link href="/guide" className="px-2 py-2 font-bold text-ink-soft">사용법</Link>
-            <Link href="/my" className="px-2 py-2 font-bold text-ink-soft">내 모임함</Link>
-            <Link href="/new" className="rounded-lg border-2 border-ink px-4 py-2 font-bold">신청표 만들기</Link>
+          <span className="flex shrink-0 items-center gap-1 whitespace-nowrap text-[0.95rem] sm:gap-2 sm:text-base">
+            <Link href="/guide" className="px-1.5 py-2 font-bold text-ink-soft sm:px-2">사용법</Link>
+            <Link href="/my" className="px-1.5 py-2 font-bold text-ink-soft sm:px-2">내 모임함</Link>
+            <Link href="/new" className="rounded-lg border-2 border-ink px-3 py-2 font-bold sm:px-4">신청표 만들기</Link>
           </span>
         </div>
       </header>
