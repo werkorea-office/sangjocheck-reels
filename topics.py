@@ -190,3 +190,36 @@ for _k, _a in enumerate(_more):
     _a["caption"] = _a["caption"].replace(" #상조체크", f" #{_r}장례식장 #{_r}부고 #상조체크") + f"\n📍 {_r} 장례식장·부고 정보도 상조체크에서"
     _a.setdefault("title", _a["caption"].split(" #")[0])
     ALL.append(_a)
+
+# 2026-12-18 인스타 조회수 반영: '장례 후 놓치면 안 되는 날짜'(706)·조문 순서(188)·49재(173)·상 용어(120~170)가 강하고,
+# 상조 홍보·도구 소개(26~84)는 약함 → 실용 기한·절차 편을 추가하고, 41번 이후는 실용·상 용어를 앞으로, 도구 홍보 편은 뒤로
+_PRACT = [
+    {"bg": "calendar", "href": "/after", "scenes": [("사망신고,\n언제까지 해야 할까?", ""), ("기한", "사망 사실을 안 날부터\n1개월 이내"),
+        ("어디서", "주민센터 또는 정부24"), ("같이 하면 좋은 것", "안심상속 원스톱서비스로\n재산·빚 한 번에 조회")],
+     "cta": "장례 후 할 일·기한\n날짜로 계산", "caption": "사망신고 기한, 1개월 넘기면 과태료 #사망신고 #장례후할일 #안심상속 #상조체크"},
+    {"bg": "docs", "href": "/after", "scenes": [("부모님 빚,\n물려받지 않으려면?", ""), ("상속포기·한정승인", "가정법원에\n신청해야 해요"),
+        ("기한", "상속이 시작된 것을 안 날부터\n3개월 이내"), ("먼저 할 일", "안심상속으로\n재산과 빚부터 조회")],
+     "cta": "장례 후 기한\n한 번에 계산", "caption": "상속포기 기한 3개월, 놓치면 빚까지 상속 #상속포기 #한정승인 #장례후할일 #상조체크"},
+    {"bg": "calendar", "href": "/memorial-dates", "scenes": [("첫 기일,\n음력이면 언제일까?", ""), ("매년 달라요", "음력 기일은 해마다\n양력 날짜가 바뀌어요"),
+        ("미리 계산", "돌아가신 날만 넣으면\n앞으로의 기일이 한눈에"), ("함께 챙길 날", "49재 · 첫 기일 · 명절 차례")],
+     "cta": "기일 음력→양력\n무료 계산", "caption": "음력 기일, 올해는 양력 며칠일까? #기일 #음력기일 #제사 #상조체크"},
+]
+for _a in _PRACT:
+    if _a["caption"] in {a["caption"] for a in ALL}: continue
+    _r = REGIONS[len(ALL) % len(REGIONS)]
+    _a["region"] = _r
+    _a["caption"] = _a["caption"].replace(" #상조체크", f" #{_r}장례식장 #{_r}부고 #상조체크") + f"\n📍 {_r} 장례식장·부고 정보도 상조체크에서"
+    _a["title"] = _a["caption"].split(" #")[0]
+    ALL.append(_a)
+_FROM = 41  # 고정 — 이미 발행된 번호는 건드리지 않음
+_PROMO = ("/check", "/blog/naesangjo-impersonation-scam", "/refund-calculator", "/nugahae")
+_tail = ALL[_FROM:]
+_low = [a for a in _tail if a.get("href") in _PROMO or "같이 모으기" in a["caption"]]
+_hi = [a for a in _tail if a not in _low]
+_pr = [a for a in _hi if a in _PRACT]
+_ot = [a for a in _hi if a not in _PRACT]
+_mix = []
+for _k in range(max(len(_pr), len(_ot))):
+    if _k < len(_pr): _mix.append(_pr[_k])
+    if _k < len(_ot): _mix.append(_ot[_k])
+ALL[_FROM:] = _mix + _low
