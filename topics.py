@@ -297,3 +297,32 @@ for _a in _ADD1221:
     ALL.append(_a)
 _AT2 = 55  # 고정 — 아직 발행 전인 55~57번 도구 소개 편(반응 약함)은 새 편 뒤로
 ALL[_AT2:] = [a for a in ALL[_AT2:] if a in _ADD1221] + [a for a in ALL[_AT2:] if a not in _ADD1221]
+
+# 2026-12-21 '전국 장례식장 빈소 사용료 리포트'(sangjocheck.co.kr/report/funeral-cost-2026) 숫자 그대로 — 지역 통계만, 개별 장례식장 평가 없음
+_RPT = [
+    {"bg": "hall", "href": "/report/funeral-cost-2026", "scenes": [("같은 장례식장 빈소,\n지역 따라 2배 차이", ""), ("빈소 1일 사용료 중간값", "광주 70만 원\n울산 35만 원"),
+        ("가장 작은 호실 기준", "보건복지부 공개 가격\n484곳 집계"), ("우리 지역은?", "시도별 순위를\n한눈에")],
+     "cta": "전국 빈소 사용료\n리포트 보기", "caption": "장례식장 빈소 사용료, 지역 따라 2배 차이 #장례식장비용 #빈소사용료 #장례비용 #상조체크"},
+    {"bg": "calendar", "href": "/report/funeral-cost-2026", "scenes": [("같은 도시 안에서도\n빈소료 최대 11배", ""), ("전남 나주", "가장 작은 호실 기준\n10만 원 ~ 110만 원"),
+        ("왜 비교해야 할까", "급하게 정하면\n비교할 틈이 없어요"), ("미리 확인", "우리 지역 장례식장\n공개 가격 비교")],
+     "cta": "우리 지역 빈소료\n비교하기", "caption": "같은 도시 장례식장 빈소료가 최대 11배 차이 #장례식장 #장례비용 #빈소비용 #상조체크"},
+    {"bg": "envelope", "href": "/report/funeral-cost-2026", "scenes": [("장례식장 빈소,\n하루에 얼마일까?", ""), ("전국 중간값", "가장 작은 호실 48만 원\n가장 큰 호실 90만 원"),
+        ("여기에 더해지는 것", "안치료 · 식대 · 장례용품"), ("한 번에 계산", "장례식장을 고르면\n예상 장례비가 나와요")],
+     "cta": "예상 장례비\n무료 계산", "caption": "장례식장 빈소 하루 얼마? 전국 중간값 정리 #장례비 #빈소사용료 #장례식장비용 #상조체크"},
+]
+_cap5 = {a["caption"] for a in ALL}
+_ins = []
+for _a in _RPT:
+    if _a["caption"] in _cap5: continue
+    _r = REGIONS[(len(ALL) + len(_ins)) % len(REGIONS)]
+    _a["region"] = _r
+    _a["caption"] = _a["caption"].replace(" #상조체크", f" #{_r}장례식장 #{_r}부고 #상조체크") + f"\n📍 {_r} 장례식장·부고 정보도 상조체크에서\n📊 출처: 보건복지부 공개 가격, 상조체크 집계"
+    _a["title"] = _a["caption"].split(" #")[0]
+    _ins.append(_a)
+_AT2 = 56  # 고정(작성 시점 next=55) — 56번부터 리포트 편을 1편 건너 하나씩
+_rest2 = ALL[_AT2:]
+_mx2 = []
+for _k in range(max(len(_ins), len(_rest2))):
+    if _k < len(_rest2): _mx2.append(_rest2[_k])
+    if _k < len(_ins): _mx2.append(_ins[_k])
+ALL[_AT2:] = _mx2
