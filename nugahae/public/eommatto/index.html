@@ -329,6 +329,10 @@ nav .cam{font-size:12.5px}
 @media (max-height:600px){.on1 .pick button,.on1:has(.go2) .pick button,.on1 .pick button:last-child,.on1:has(.go2) .pick button:last-child{height:54px}.pr span,.on1:has(.go2) .pr span{height:40px}.go2 .btn{height:48px}}
 .on1 .pr{margin:0}.wk7 b{font-size:clamp(16px,4.7vw,22px);letter-spacing:-.04em}
 .on1 .pick button:last-child,.on1:has(.go2) .pick button:last-child{border-bottom:0}
+/* 요일: 글자만, 오늘만 강조 */
+.on1 .cv.wk7{border:0;height:58px;min-height:52px;padding:0 14px 16px;align-items:center}
+.wk7 b,.wk7 b:first-child,.wk7 b:last-child{border:0;height:36px;font-size:clamp(16px,4.6vw,20px);letter-spacing:0}
+.wk7 b.t:nth-child(n){background:var(--br);color:var(--ye);border-radius:10px}
 </style></head>
 <body><div id="app"></div><nav aria-label="주요 메뉴"><div id="nav"></div></nav><dialog id="dlg" aria-label="자세히 보기"><div class="in" id="sheet"></div></dialog><div id="toast" role="status"></div>
 <script>
@@ -623,7 +627,7 @@ ${S.hh==='kid'||S.hh==='elder'?row('school','sch','아이 학교',(LIVE?S.kids.m
 ${STAND?'':row('install','down','바탕화면에 추가','한 번에 열기')}${row('invite','share','친구에게 알려주기','카톡으로')}<p class="p" style="font-size:12px;padding:4px 0">화면 속 사진은 AI로 만든 이미지입니다.</p></div></div>`}
 let pick='';
 const mealBtns=(k,a)=>`<div class="mr"><b>${k==='w'?'평일':'주말'}</b>${ORD.map(q=>`<button data-g="${k}${q}" class="${a.includes(q)?'on':''}" aria-pressed="${a.includes(q)}">${MN[q]}</button>`).join('')}</div>`;
-function vOn(){const cov=(h,f)=>`<div class="yb"><div class="logo">엄마${LOGO}</div><h2>${h}</h2></div>${f?`<img class="cv" src="${IMG}c-${f}.jpg" alt="">`:`<div class="cv wk7" role="img" aria-label="월요일부터 일요일까지">${['MON','TUE','WED','THU','FRI','SAT','SUN'].map(n=>`<b>${n}</b>`).join('')}</div>`}`;
+function vOn(){const cov=(h,f)=>`<div class="yb"><div class="logo">엄마${LOGO}</div><h2>${h}</h2></div>${f?`<img class="cv" src="${IMG}c-${f}.jpg" alt="">`:`<div class="cv wk7" role="img" aria-label="월요일부터 일요일까지">${['MON','TUE','WED','THU','FRI','SAT','SUN'].map((n,i)=>`<b class="${i===tw?'t':''}">${n}</b>`).join('')}</div>`}`;
   if(pick)return`<div class="on1">${cov('어느 끼니를 함께 드세요?',fam(pick))}<div class="pick2"><button class="bk" data-a="unpick">${ic(I.l,17)}${HH[pick].t}</button>${mealBtns('w',S.meals.w)}${mealBtns('e',S.meals.e)}<button class="btn" data-a="start" ${S.meals.w.length+S.meals.e.length?'':'disabled'}>일주일 식단 보기</button></div><p class="ft">고른 끼니만 식단표에 나옵니다. 나중에 바꿀 수 있습니다.</p></div>`;
   return`<div class="on1">${cov('이번 주 식탁, 누구와 드세요?')}<div class="pick">${Object.entries(HH).map(([h,v])=>`<button data-h="${h}" class="${S.hh===h?'my':''}"><span><b>${v.t}${S.hh===h?'<em>우리 집</em>':''}</b><span>${v.s}</span></span><i class="ar">${ic(I.r,17)}</i></button>`).join('')}</div><p class="pr"><span>${ic(I.ok,17)}두 번 누르면 완성</span><span>${ic(I.ok,17)}가입 없음</span></p>${S.hh?'<div class="go2"><button class="btn" data-a="resume">우리 집 식단 이어서 보기</button></div>':''}</div>`}
 const STAND=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
