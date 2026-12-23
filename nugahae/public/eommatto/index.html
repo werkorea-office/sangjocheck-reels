@@ -356,6 +356,12 @@ body::before{content:"";position:fixed;z-index:5;top:0;left:0;right:0;height:cal
 .shb em{flex:0 0 100%;display:flex;align-items:center;justify-content:center;gap:8px;height:50px;margin-top:14px;border-radius:13px;background:var(--br);color:#fff;font-style:normal;font-size:17px;font-weight:700}
 .sr.in1{background:#fff;border-color:#e6e6e6;color:var(--br)}.sr.in1 span span{color:var(--sub)}.sr.in1 i{background:var(--soft)}
 .sh2{display:flex;gap:8px}.sh2 button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;height:52px;border-radius:13px;background:var(--soft);font-size:15px}
+
+.ce .mn{text-decoration:none}
+.r7 .ce:has(.st) .mn{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}.r7 .ce:has(.st) .mn.lg{font-size:12.6px;letter-spacing:-.06em}
+.r7 .ce{padding-right:4px;padding-left:9px}.r7 .ce>span{min-width:0;width:100%}.r7 .ce:not(:has(.st)) .mn{font-size:13.5px}
+.r7 .th,.r7 .tr{grid-template-columns:30px repeat(calc(var(--c) - 1),1fr) 1.2fr}
+@media (max-height:720px){.sb~.r7 .tr{min-height:36px}#app:has(.r7):has(.sb) .hero{padding:2px 18px 6px}#app:has(.r7):has(.sb) .hero h2{font-size:20px}.sb~.r7 .th{height:26px}.sb~.r7{padding-top:0}.sb~.r7~.duo button{height:46px;padding:4px 10px}}
 </style></head>
 <body><div id="app"></div><nav aria-label="주요 메뉴"><div id="nav"></div></nav><dialog id="dlg" aria-label="자세히 보기"><div class="in" id="sheet"></div></dialog><div id="toast" role="status"></div>
 <script>
@@ -495,7 +501,7 @@ const ICON='<svg viewBox="0 0 72 72" width="72" height="72" aria-hidden="true"><
 const LIVE=location.protocol==='https:'&&window.top===window&&!/claude/.test(location.hostname);
 let sample=null;
 const KEY='eommatto1';
-let S={hh:'',ppl:0,spicy:true,school:'',fr:{},side:[],no:[],plan:{},sides:{},mate:{},buy:{},hist:{},gap:21,am:{m:'mix',i:[]},meals:null,kids:[],meal:{}};
+let S={hh:'',ppl:0,spicy:true,school:'',fr:{},side:[],no:[],plan:{},sides:{},set:{},mate:{},buy:{},hist:{},gap:21,am:{m:'mix',i:[]},meals:null,kids:[],meal:{}};
 try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o)S={...S,...o};else{const p=JSON.parse(localStorage.getItem('angyeop1')||'null');if(p){S.no=p.no||[];S.school=p.school||'';if(!p.eg){S.fr=p.fr||{};S.side=p.side||[]}}}}catch(e){}
 if(!S.meals)S.meals={w:[0],e:[0]};if(!S.am.m)S.am.m='mix';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -575,50 +581,68 @@ function fill(o,days){const k=wkey(o);let plan=S.plan[k];if(!plan||plan.length!=
   if(stock()>=5)for(const d of ds)if(d<14)plan[d]=best(o,d,plan);
   save();return plan}
 const todo=o=>slots().filter(x=>o>0||x%7>=tw);
-// 밑반찬: 월요일과 목요일에 만들어 두고 며칠 먹는다. 앞쪽 절반이 월요일 것
-const sideN=()=>S.hh==='two'?1:2;
-function sidesOf(o){const k=wkey(o),n=sideN()*2;let a=S.sides[k];
-  if(!a||a.length!==n||a.some(i=>!okR(R[i]))){const plan=S.plan[k]||[],used=S.sides[wkey(o-1)]||[];a=[];
-    const c=SIDE.filter(r=>okR(r)).map(r=>({r,s:Math.random()*4+r.need.filter(x=>S.fr[x]).length*2-(used.includes(r.i)?6:0)-(r.t>20?3:0)+(plan.some(i=>rec(i)&&rec(i).need.includes(r.need[0]))?1:0)})).sort((x,y)=>y.s-x.s);
-    for(const lim of[1,0])for(const x of c)if(a.length<n&&!a.includes(x.r.i)&&(!lim||!a.some(i=>R[i].need[0]===x.r.need[0]||R[i].tags.some(t=>x.r.tags.includes(t)))))a.push(x.r.i);
+// 밑반찬은 두 가지로 나눈다. KEEP: 만들어 두고 며칠 먹는 저장 반찬. DAILY: 그날 해 먹는 반찬(전, 나물, 부침)으로 한 주에 한 번만 낸다.
+const byName=a=>a.map(n=>{const r=R.find(x=>x.n===n);if(!r)throw new Error(n);return r});
+const KEEP=byName(['멸치볶음','고추 멸치볶음','소고기 장조림','깻잎무침','감자조림','무생채','김치볶음','어묵볶음']),DAILY=SIDE.filter(r=>!KEEP.includes(r));
+const halfOf=d=>d<3?0:1,near=(a,b)=>a.need[0]===b.need[0]||a.tags.some(t=>b.tags.includes(t));
+const keepN=o=>{const n=slots().length;return n>17?5:n>10?4:n>5?3:2}; // 끼니가 많을수록 저장 반찬 가짓수도 늘린다
+function sidesOf(o){const k=wkey(o),n=keepN(o);let a=S.sides[k];
+  if(!a||a.length!==n||a.some(i=>!KEEP.includes(R[i])||!okR(R[i]))){const used=S.sides[wkey(o-1)]||[];a=[];
+    const c=KEEP.filter(okR).map(r=>({r,s:Math.random()*4+r.need.filter(x=>S.fr[x]).length*2-(used.includes(r.i)?5:0)})).sort((x,y)=>y.s-x.s);
+    for(const lim of[1,0])for(const x of c)if(a.length<n&&!a.includes(x.r.i)&&(!lim||!a.some(i=>near(R[i],x.r))))a.push(x.r.i);
     S.sides[k]=a;save()}
   return a}
-const halfOf=d=>d<3?0:1,sidesAt=(o,h)=>sidesOf(o).slice(h*sideN(),(h+1)*sideN());
+// 앞쪽 절반은 월요일, 나머지는 목요일에 만든다. 목요일부터는 둘 다 꺼내 먹는다
+const sidesAt=(o,h)=>{const a=sidesOf(o),m=Math.ceil(a.length/2);return h?a.slice(m):a.slice(0,m)};
 // ---- 한 상: 메인에 국이나 반찬 하나, 밑반찬, 김치를 붙인다 ----
-const byName=a=>a.map(n=>{const r=R.find(x=>x.n===n);if(!r)throw new Error(n);return r});
 const SOUP=byName(['콩나물국','배추 된장국','바지락 된장국','북엇국','된장찌개','소고기 무국','오징어 무국','어묵탕','소고기 미역국','순두부찌개']);
 const WITH=byName(['계란말이','계란찜','두부조림','고등어구이','갈치구이','돼지고기 간장구이','어묵볶음','햄 감자볶음','감자채전','참치 깻잎전','소불고기','닭 채소볶음','두부부침','애호박볶음','버섯볶음','브로콜리 데침']);
 const ALONE=/닭볶음탕|부대찌개|감자탕|곰탕|전골|육개장|떡국|만둣국|동태찌개/;
 const needMate=(r,q)=>r.i>=1000||q===2?null:r.k==='반찬'?SOUP:r.k==='국물'&&!ALONE.test(r.n)?WITH:null;
 function mateOf(o,x,skip){const p=S.plan[wkey(o)],r=p&&rec(p[x]);if(!r)return null;const c=needMate(r,x/7|0);if(!c)return null;
   const k=wkey(o),M=S.mate[k]||(S.mate[k]={}),old=M[x];if(!skip&&old&&old.m===r.i&&okR(R[old.c])&&c.includes(R[old.c]))return R[old.c];
-  if(o<0)return null;const d=x%7,sd=sidesAt(o,halfOf(d)).map(i=>R[i]),buy=new Set;p.forEach(i=>rec(i)&&rec(i).need.forEach(y=>buy.add(y)));sidesOf(o).forEach(i=>R[i].need.forEach(y=>buy.add(y)));for(const e in M)if(+e!==x)R[M[e].c].need.forEach(y=>buy.add(y));
+  if(o<0)return null;const d=x%7,buy=new Set;p.forEach(i=>rec(i)&&rec(i).need.forEach(y=>buy.add(y)));sidesOf(o).forEach(i=>R[i].need.forEach(y=>buy.add(y)));for(const e in M)if(+e!==x)R[M[e].c].need.forEach(y=>buy.add(y));
   let b=null,bs=-1e9;for(const a of c){if(!okR(a)||a.i===r.i||skip===a.i)continue;let v=Math.random()*3-(a.t>20?3:0)-(r.t+a.t>45?4:0);
     const hit=(u,w)=>{if(u.tags.some(t=>a.tags.includes(t))||u.need[0]===a.need[0])v-=w};
-    hit(r,18);if(a.p===r.p)v-=6;sd.forEach(u=>hit(u,12));if(sd.some(u=>u.i===a.i))v-=40;if(a.hot&&r.hot)v-=6;
+    hit(r,18);if(a.p===r.p)v-=6;if(a.hot&&r.hot)v-=6;
     p.forEach((i,e)=>{const u=rec(i);if(!u||e===x)return;const g=Math.abs(e%7-d);if(u.i===a.i)v-=g<2?30:12;else if(g<2)hit(u,4)});
-    for(const e in M)if(+e!==x&&M[e].c===a.i){const g=Math.abs(e%7-d);v-=g<2?25:g<4?9:4}
+    for(const e in M)if(+e!==x&&M[e].c===a.i){const g=Math.abs(e%7-d);v-=g<2?30:g<4?18:12}
     if(x<7&&a.tags.some(t=>lunchTags(d,o).includes(t)))v-=16;
     a.need.forEach(y=>{v+=S.fr[y]?1.5:buy.has(y)?1:-1.6});if(S.hh==='elder'&&/전$|구이/.test(a.n))v-=1;
     if(v>bs){bs=v;b=a}}
   if(!b)return null;M[x]={m:r.i,c:b.i};save();return b}
-function setOf(o,x){const p=S.plan[wkey(o)],r=p&&rec(p[x]);if(!r||r.i>=1000)return[];const q=x/7|0,m=mateOf(o,x),out=m?[m.n]:[];
-  if(o>=0||S.sides[wkey(o)]){const one=q===2||r.k==='한그릇'||/떡국|만둣국/.test(r.n),l=sidesAt(o,halfOf(x%7)).map(i=>R[i]).filter(a=>a.i!==r.i&&(!m||a.i!==m.i)),ok=l.filter(a=>![r,m].some(u=>u&&(u.need[0]===a.need[0]||u.tags.some(t=>a.tags.includes(t))))),u=ok.length?ok:l;out.push(...u.slice(0,one?1:2).map(a=>a.n))}
-  if(!S.no.includes('김치')&&![r.n,...out].some(n=>/김치/.test(n)))out.push('김치');return out}
+// 끼니마다 밑반찬을 고른다: 저녁은 저장 반찬 하나 + 그날 반찬 하나, 한 그릇 음식과 아침은 하나
+function sideFor(o,x,skip=[]){const p=S.plan[wkey(o)],r=p&&rec(p[x]);if(!r||r.i>=1000)return[];
+  const k=wkey(o),T=S.set[k]||(S.set[k]={}),old=T[x],m=mateOf(o,x),d=x%7,q=x/7|0;
+  if(!skip.length&&old&&old.m===r.i&&old.a.every(i=>okR(R[i])&&(!m||i!==m.i)))return old.a.map(i=>R[i]);if(o<0)return[];
+  const pool=[...sidesAt(o,0),...(d>=3?sidesAt(o,1):[])].map(i=>R[i]),two=S.hh!=='two'&&q!==2&&r.k!=='한그릇'&&!/떡국|만둣국/.test(r.n),buy=new Set;
+  for(const e in p)if(rec(p[e]))rec(p[e]).need.forEach(y=>buy.add(y));
+  const all=[];for(const e in T)if(+e!==x&&rec(p[e])&&T[e].m===p[e])T[e].a.forEach(i=>all.push([+e,R[i]]));for(const e in S.mate[k]||{})if(+e!==x&&rec(p[e])&&DAILY.includes(R[S.mate[k][e].c]))all.push([+e,R[S.mate[k][e].c]]);
+  const at=e=>(e%7)*3+[2,1,0][e/7|0],out=[];
+  const pickOne=c=>{let b=null,bs=-1e9;for(const a of c){if(!okR(a)||a.i===r.i||m&&a.i===m.i||out.includes(a))continue;const kp=KEEP.includes(a);let v=Math.random()*3-(skip.includes(a.i)?50:0);
+      if(near(a,r))v-=22;if(m&&near(a,m))v-=22;out.forEach(u=>{if(near(a,u))v-=20});if(!q&&a.tags.some(t=>lunchTags(d,o).includes(t)))v-=16;if(a.hot&&(r.hot||m&&m.hot))v-=4;
+      for(const[e,u]of all){const g=Math.abs(e%7-d),s=Math.abs(at(e)-at(x));if(u.i===a.i)v-=kp?6+(g===0?26:g===1?16:s<4?8:0):90;else{if(g<2&&near(a,u))v-=6;if(/전$/.test(a.n)&&/전$/.test(u.n))v-=g<3?14:5}}
+      if(!kp){v-=d<5&&a.t>12?5:0;a.need.forEach(y=>{v+=S.fr[y]?2:buy.has(y)?1:-1.2})}else v+=q===2?4:0;
+      if(v>bs){bs=v;b=a}}if(b)out.push(b)};
+  if(two){pickOne(pool);pickOne(DAILY)}else pickOne([...pool,...DAILY]);
+  T[x]={m:r.i,a:out.map(a=>a.i)};save();return out}
+function dress(o){if(o>=0)[...todo(o)].sort((a,b)=>a%7-b%7||(b/7|0)-(a/7|0)).forEach(x=>sideFor(o,x))}
+function setOf(o,x){const p=S.plan[wkey(o)],r=p&&rec(p[x]);if(!r||r.i>=1000)return[];const m=mateOf(o,x);return[...(m?[m.n]:[]),...sideFor(o,x).map(a=>a.n)]}
 function week(o){let p=S.plan[wkey(o)];if(o<0)return p||Array(21).fill(null);if(!p||p.length!==21)p=fill(o,[]);
-  const bad=todo(o).filter(d=>p[d]===null||(rec(p[d])&&!okR(rec(p[d]))));return bad.length?fill(o,bad):p}
+  const bad=todo(o).filter(d=>p[d]===null||(rec(p[d])&&!okR(rec(p[d]))));if(bad.length)p=fill(o,bad);dress(o);return p}
 function clean(){ // 지난 저녁을 기록으로 옮기기
   const t=ymd(d0);for(const w in S.plan)S.plan[w].forEach((x,d)=>{const q=d/7|0,k=ymd(new Date(new Date(w+'T12:00').getTime()+(d%7)*DAY));if(k<t&&Number.isInteger(x)&&rec(x)&&isOn(q,d%7))S.hist[hk(k,q)]=x});
-  const old=ymd(new Date(d0.getTime()-90*DAY));for(const k in S.hist)if(k<old)delete S.hist[k];const keep=[-2,-1,0,1,2].map(wkey);for(const f of['plan','sides','mate','buy'])for(const k in S[f])if(!keep.includes(k))delete S[f][k];save()}
+  const old=ymd(new Date(d0.getTime()-90*DAY));for(const k in S.hist)if(k<old)delete S.hist[k];const keep=[-2,-1,0,1,2].map(wkey);for(const f of['plan','sides','set','mate','buy'])for(const k in S[f])if(!keep.includes(k))delete S[f][k];save()}
 const miss=r=>r.need.filter(x=>!S.fr[x]);
-const missX=(o,x)=>{const r=rec(week(o)[x]);if(!r)return[];const m=mateOf(o,x);return[...new Set([...miss(r),...(m?miss(m):[])])]};
-const minX=(o,x)=>{const r=rec(week(o)[x]),m=mateOf(o,x);return r.t+(m?m.t:0)};
+const todayOf=(o,x)=>{const r=rec(week(o)[x]),m=r&&mateOf(o,x);return r?[r,...(m?[m]:[]),...sideFor(o,x).filter(a=>DAILY.includes(a))]:[]}; // 그날 직접 하는 음식
+const missX=(o,x)=>[...new Set(todayOf(o,x).flatMap(miss))];
+const minX=(o,x)=>todayOf(o,x).reduce((n,r)=>n+r.t,0);
 const stat=r=>{const m=miss(r);return m.length?`${m.join(', ')} 사기`:'있는 걸로 바로'};
 const nameOf=x=>rec(x)?rec(x).n:x&&x.c?x.c:x&&x.off?'외식, 쉬는 날':'따로 먹는 날';
 // ---- 장보기 ----
 function shop(o){const p=week(o),m={};
   const put=(r,d)=>r.need.forEach(x=>{if(S.fr[x])return;(m[x]=m[x]||{n:0,d:[]}).n++;m[x].d.includes(d)||m[x].d.push(d)});
-  todo(o).forEach(x=>{if(rec(p[x])){put(rec(p[x]),x%7);const a=mateOf(o,x);if(a)put(a,x%7)}});
+  todo(o).forEach(x=>{todayOf(o,x).forEach(a=>put(a,x%7))});
   if(todo(o).some(x=>rec(p[x])))[0,1].forEach(h=>{if(o>0||h||tw<3)sidesAt(o,h).forEach(i=>put(R[i],Math.max(h?3:0,o===0?tw:0)))});
   for(const x in m)m[x].d.sort();return m}
 const amt=(x,n)=>{const a=AMT[x];if(!a)return'';let v=a[0]*S.ppl*n;v=a[1]==='g'?Math.ceil(v/50)*50:Math.ceil(v-.05);return v>=1000&&a[1]==='g'?(v/1000).toFixed(1).replace('.0','')+'kg':v+a[1]};
@@ -651,9 +675,9 @@ function vWeek(){const p=week(off),m=monday(off),from=off===0?tw:off<0?7:0,k=off
   if(!us.length)body='';else if(us.length===1){const q=us[0];body=rows.map(d=>{const x=p[d+7*q],r=rec(x),past=d<from,g=r&&!past&&q<2?since(off,d+7*q,r.i):0;
     return`<div class="day ${cls(d)}"><button class="go ${quiet?'':'pop'}" style="animation-delay:${d*55}ms" data-d="${d+7*q}">${dd(d)}<span class="nm"><b>${esc(nameOf(x))}</b><span>${r?setOf(off,d+7*q).join(', ')||`${r.t}분, ${stat(r)}`:x&&x.c?'직접 적은 메뉴':'이날은 장보기에서 빠져요'}</span></span></button>${past?'':`<button class="sw" data-s="${d+7*q}" aria-label="${DN[d]}요일 다른 메뉴로">${ic(I.swap,21)}</button>`}</div>`}).join('')}
   else body=`<div class="th" style="--c:${us.length}"><span></span>${us.map((q,z)=>`<span>${MN[q]}${z===us.length-1&&td.some(x=>missX(off,x).length)?'<small><i></i>살 것 있음</small>':''}</span>`).join('')}</div>`+rows.map(d=>`<div class="day tr ${cls(d)}" style="--c:${us.length}">${dd(d)}${us.map((q,z)=>{const x=p[d+7*q],r=rec(x),past=d<from;if(q===1&&(!isOn(1,d)||past&&x===null)&&lunchBy(d,off).length)return`<button class="ce sl" data-u="${d}"><span><small>급식</small>${esc(lunchTop(d,off))}</span></button>`;if(q===1&&d<5&&!past&&!isOn(1,d)&&noSch())return'<button class="ce gs" data-a="school"><span>급식 보기</span></button>';if(!isOn(q,d)&&!past||past&&x===null)return'<span class="ce no">따로</span>';
-    return`<button class="ce ${quiet?'':'pop'}" style="animation-delay:${d*45+z*30}ms" data-d="${d+7*q}"><span>${esc(x&&x.off?'외식':nameOf(x))}${(a=>a.length?`<small class="st">${esc(a.join(', '))}</small>`:'')(r?setOf(off,d+7*q):[])}${r&&!past&&missX(off,d+7*q).length?'<i class="buy" title="장볼 것 있음"></i>':''}</span></button>`}).join('')}</div>`).join('');
+    return`<button class="ce ${quiet?'':'pop'}" style="animation-delay:${d*45+z*30}ms" data-d="${d+7*q}"><span><u class="mn ${nameOf(x).length>7?'lg':''}">${esc(x&&x.off?'외식':nameOf(x))}</u>${(a=>a.length?`<small class="st">${esc(a.join(', '))}</small>`:'')(r?setOf(off,d+7*q):[])}${r&&!past&&missX(off,d+7*q).length?'<i class="buy" title="장볼 것 있음"></i>':''}</span></button>`}).join('')}</div>`).join('');
   return top0('w-'+fam(),`<div class="hero"><h2>${k} 식단,<br>${sub}</h2><div class="wk"><button data-w="-1" aria-label="앞 주" ${off<=-1||off===0&&!S.plan[wkey(-1)]?'disabled':''}>${ic(I.l,18)}</button><span>${md(m)} - ${md(new Date(m.getTime()+6*DAY))}</span><button data-w="1" aria-label="다음 주" ${off>=1?'disabled':''}>${ic(I.r,18)}</button></div></div>`)+`<div class="sheet">${schBar(off)}<div class="days ${us.length>1?'tb':''} ${rows.length>5?'r7':''}">${body||'<div class="empty"><b>고른 끼니가 없어요</b>아래에서 함께 드시는 끼니를 골라 주세요.</div>'}</div>
-<div class="duo"><button data-a="meals"><span><small>함께 먹는 끼니</small><em>바꾸기</em></span><b>${mealSum()}</b></button><button data-a="sides"><span><small>이번 밑반찬</small><em>보기</em></span><b>${s.map(x=>x[1]).join(', ')||'골라 보기'}</b></button></div>
+<div class="duo"><button data-a="meals"><span><small>함께 먹는 끼니</small><em>바꾸기</em></span><b>${mealSum()}</b></button><button data-a="sides"><span><small>만들어 둘 반찬</small><em>보기</em></span><b>${s.map(x=>x[1]).join(', ')||'골라 보기'}</b></button></div>
 <div class="acts"><button class="btn w s" data-a="again">${ic(I.re,18)}다시 짜기</button><button class="btn" data-a="buyin">${ic(I.cam,20)}장 본 걸로 짜기</button></div></div>`}
 let meal=-1;
 function vDay(){const p=week(0),us=ORD.filter(q=>isOn(q,tw));if(meal<0||!us.includes(meal)){const h=new Date().getHours();meal=us.find(q=>q===2&&h<10||q===1&&h<14||q===0)??us[us.length-1]??0;alts=[]}
@@ -698,11 +722,11 @@ function dayView(ix,o=off){const d=ix%7,m=ix/7|0;cur={o,d:ix};const x=week(o)[ix
   const opt=past?'':`<h4>${nm} 바꾸기</h4><div class="opt" style="margin-top:0"><button data-a="dswap">${ic(I.swap)}다른 메뉴</button><button data-a="dpick">${ic(I.pen)}직접 고르기</button><button data-a="doff">${ic(I.out)}외식, 쉬기</button></div>
   <h4>다른 요일 ${MN[m]}과 맞바꾸기</h4><div class="wrap">${DN.map((n,e)=>e===d||o===0&&e<tw||!isOn(m,e)?'':`<button class="chip" data-m="${e+7*m}">${n}</button>`).join('')||'<p class="p">바꿀 요일이 없어요</p>'}</div>${m===2?'<div class="acts"><button class="btn w" data-a="am">아침 메뉴 골라 두기</button></div>':''}`;
   if(!r)return sheet(top_(`${nm}, ${esc(nameOf(x))}`,x&&x.c?'직접 적은 메뉴예요. 재료는 장보기에 안 나와요.':'요리 쉬는 날이에요.')+opt);
-  const mt=mateOf(o,ix),st=setOf(o,ix).filter(n=>!mt||n!==mt.n),ms=missX(o,ix),op=r.opt.filter(y=>!S.no.includes(y));
-  sheet(top_(r.n,nm+(setOf(o,ix).length?' 한 상':''))+(st.length||mt?`<div class="tb1"><div><small>메인</small><b>${r.n}</b></div>${mt?`<div><small>${mt.k==='국물'?'국':'반찬'}</small><b>${mt.n}</b>${past?'':'<button data-a="mswap">바꾸기</button>'}</div>`:''}<div><small>밑반찬</small><b>${st.join(', ')}</b><button data-a="sides">만드는 법</button></div></div>`:'')+`<div class="dish">${pic(r)}<p><b>${r.t}분</b><br>${r.need.map(y=>`${y} ${amt(y,1)}`).join(', ')}${op.length?`<br>있으면 ${op.join(', ')}`:''}</p></div>
+  const mt=mateOf(o,ix),sd=sideFor(o,ix),st=sd.map(a=>a.n),fr=sd.filter(a=>DAILY.includes(a)),ms=missX(o,ix),op=r.opt.filter(y=>!S.no.includes(y));
+  sheet(top_(r.n,nm+(setOf(o,ix).length?' 한 상':''))+(st.length||mt?`<div class="tb1"><div><small>메인</small><b>${r.n}</b></div>${mt?`<div><small>${mt.k==='국물'?'국':'반찬'}</small><b>${mt.n}</b>${past?'':'<button data-a="mswap">바꾸기</button>'}</div>`:''}<div><small>밑반찬</small><b>${st.join(', ')}</b>${past?'':'<button data-a="sswap">바꾸기</button>'}</div></div><p class="p" style="margin-top:6px">밥과 김치는 기본이라 따로 적지 않았어요.</p>`:'')+`<div class="dish">${pic(r)}<p><b>${r.t}분</b><br>${r.need.map(y=>`${y} ${amt(y,1)}`).join(', ')}${op.length?`<br>있으면 ${op.join(', ')}`:''}</p></div>
   <div class="tip"><b>${ms.length?'사 올 것':'장 안 봐도 돼요'}</b>${ms.length?ms.join(', '):'필요한 재료가 다 있어요.'}</div>
   ${(w=>w.length&&!past&&(o===0?d-tw:d)>=2?`<div class="tip"><b>미리 얼려 두세요</b>${w.join(', ')}은 사 온 날 얼리고, 전날 밤 냉장실로 옮겨 녹이세요.</div>`:'')(r.need.filter(y=>MEAT.includes(y)))}
-  <h4>${mt?r.n+' ':''}만드는 순서</h4><ol>${r.st.map(s=>`<li>${s}</li>`).join('')}</ol>${mt?`<h4>${mt.n} 만드는 순서</h4><p class="p" style="margin:0">${mt.t}분, ${mt.need.map(y=>`${y} ${amt(y,1)}`).join(', ')}</p><ol>${mt.st.map(s=>`<li>${s}</li>`).join('')}</ol>`:''}
+  <h4>${mt?r.n+' ':''}만드는 순서</h4><ol>${r.st.map(s=>`<li>${s}</li>`).join('')}</ol>${mt?`<h4>${mt.n} 만드는 순서</h4><p class="p" style="margin:0">${mt.t}분, ${mt.need.map(y=>`${y} ${amt(y,1)}`).join(', ')}</p><ol>${mt.st.map(s=>`<li>${s}</li>`).join('')}</ol>`:''}${fr.map(a=>`<h4>${a.n} 만드는 순서</h4><p class="p" style="margin:0">${a.t}분, ${a.need.map(y=>`${y} ${amt(y,1)}`).join(', ')}</p><ol>${a.st.map(s=>`<li>${s}</li>`).join('')}</ol>`).join('')}${sd.length>fr.length&&!past?`<div class="acts"><button class="btn w" data-a="sides">${sd.filter(a=>!fr.includes(a)).map(a=>a.n).join(', ')}은 만들어 둔 것, 만드는 법 보기</button></div>`:''}
   ${sch()&&r.kid?`<div class="tip"><b>아이 몫은 이렇게</b>${r.kid}</div>`:''}${r.left?`<div class="tip"><b>남으면 내일은</b>${r.left}</div>`:''}${opt}
   <div class="acts">${ms.length&&!past?`<button class="btn" data-a="sendone">${ic(I.chat,20)}이것만 사다 달라기</button>`:'<button class="btn" data-a="close">알겠어요</button>'}</div>`)}
 function pickView(q=''){const f=(cur.d>=14?AM():MAIN).filter(r=>r.n.includes(q.trim())||r.need.some(x=>q.trim()&&x.includes(q.trim())));
@@ -821,13 +845,14 @@ const A={
  scok(){S.school=$('#sc').value.trim();alts=[];save();dlg.close();draw()},
  lunch(){showLunch(tw,0)},
  spicy(){S.spicy=!S.spicy;alts=[];save();draw();toast(S.spicy?'매운 메뉴도 넣을게요':'매운 메뉴는 뺐어요')},
- again(){if(off<0)off=0;const p=week(off),ds=todo(off).filter(d=>rec(p[d]));if(!ds.length)return toast('바꿀 끼니가 없어요');fill(off,ds);delete S.sides[wkey(off)];alts=[];quiet=0;draw();
-  const q=S.plan[wkey(off)],us=new Set(todo(off).flatMap(x=>rec(q[x])?[...rec(q[x]).need,...rec(q[x]).opt]:[]).concat(sidesOf(off).flatMap(i=>R[i].need),todo(off).flatMap(x=>{const a=mateOf(off,x);return a?a.need:[]}))),un=stock()>=5?Object.keys(S.fr).filter(x=>FRESH[x]&&!us.has(x)):[];
+ again(){if(off<0)off=0;const p=week(off),ds=todo(off).filter(d=>rec(p[d]));if(!ds.length)return toast('바꿀 끼니가 없어요');delete S.sides[wkey(off)];delete S.set[wkey(off)];delete S.mate[wkey(off)];fill(off,ds);dress(off);alts=[];quiet=0;draw();
+  const q=S.plan[wkey(off)],us=new Set(todo(off).flatMap(x=>rec(q[x])?[...rec(q[x]).need,...rec(q[x]).opt]:[]).concat(sidesOf(off).flatMap(i=>R[i].need),todo(off).flatMap(x=>todayOf(off,x).flatMap(a=>a.need)))),un=stock()>=5?Object.keys(S.fr).filter(x=>FRESH[x]&&!us.has(x)):[];
   toast(un.length?`안 쓴 재료: ${un.slice(0,3).join(', ')}`:p.some(x=>x&&(x.c||x.off))?'새로 짰어요. 적어 둔 끼니는 그대로예요':'새로 짰어요')},
  useup(){dlg.close();view='week';if(off<0)off=0;if(tw>=5&&off===0)off=1;A.again()},
- sides(){const h0=off===0?halfOf(tw):0,hs=h0?[1]:[0,1];sheet(top_('이번 밑반찬',`월요일과 목요일에 ${sideN()===2?'두 가지':'한 가지'}씩 만들어 두면 매끼 꺼내기만 하면 돼요.`)+hs.map(h=>`<h4>${h===halfOf(tw)&&off===0?'지금 만들어 둘 것':h?'목요일에 만들 것':'월요일에 만들 것'}</h4>`+sidesAt(off,h).map(i=>{const r=R[i];return`<div class="dish" style="margin-top:8px">${pic(r)}<p><b>${r.n}</b>, ${r.t}분<br>${r.need.map(y=>`${y} ${amt(y,1)}`).join(', ')}</p></div><ol>${r.st.map(x=>`<li>${x}</li>`).join('')}</ol>`}).join('')).join('')+`<div class="acts"><button class="btn w" data-a="sidenew">다른 밑반찬</button><button class="btn" data-a="close">알겠어요</button></div>`)},
- sidenew(){delete S.sides[wkey(off)];draw();A.sides()},
+ sides(){const h0=off===0?halfOf(tw):0,hs=h0?[1]:[0,1];sheet(top_('만들어 둘 반찬','한 번 만들어 두고 며칠 동안 번갈아 꺼내 먹는 반찬이에요. 전이나 나물은 그날 메뉴에서 볼 수 있어요.')+hs.map(h=>`<h4>${h===halfOf(tw)&&off===0?'지금 만들어 둘 것':h?'목요일에 만들 것':'월요일에 만들 것'}</h4>`+sidesAt(off,h).map(i=>{const r=R[i];return`<div class="dish" style="margin-top:8px">${pic(r)}<p><b>${r.n}</b>, ${r.t}분<br>${r.need.map(y=>`${y} ${amt(y,1)}`).join(', ')}</p></div><ol>${r.st.map(x=>`<li>${x}</li>`).join('')}</ol>`}).join('')).join('')+`<div class="acts"><button class="btn w" data-a="sidenew">다른 반찬으로</button><button class="btn" data-a="close">알겠어요</button></div>`)},
+ sidenew(){delete S.sides[wkey(off)];const T=S.set[wkey(off)]||{};todo(off).forEach(x=>delete T[x]);dress(off);draw();A.sides()},
  dswap(){swap(cur.d,cur.o);dayView(cur.d,cur.o)},
+ sswap(){const T=(S.set[wkey(cur.o)]||{})[cur.d];if(T){sideFor(cur.o,cur.d,[...T.a]);draw();dayView(cur.d,cur.o)}},
  mswap(){const m=mateOf(cur.o,cur.d);if(m){mateOf(cur.o,cur.d,m.i);draw();dayView(cur.d,cur.o)}},
  dpick(){$('#sheet').innerHTML='';pickView()},
  doff(){week(cur.o)[cur.d]={off:1};done()},
