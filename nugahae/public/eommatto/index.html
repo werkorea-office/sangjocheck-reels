@@ -620,7 +620,7 @@ const head=`<h1 class="lh"><button class="logo" data-a="land" aria-label="엄마
 let land=!(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true);
 const IMG=LIVE?location.pathname.replace(/(\/eommatto).*$/,'$1')+'/img/':'img/';
 const fam=(h=S.hh)=>h==='two'?'two':'fam';
-const home4=(h=S.hh)=>({kid:'kid',adult:'adult',two:'two'})[h]||'fam'; // 집마다 다른 사진 (adult는 사람 없는 상차림, 가족 사진을 받으면 교체)
+const home4=(h=S.hh)=>({kid:'kid',adult:'grown',two:'two'})[h]||'fam'; // 집마다 다른 사진
 const PIC=[[/된장찌개/,'doen'],[/^제육볶음/,'jeyuk'],[/^계란말이/,'roll'],[/^콩나물무침/,'kong'],[/갈비찜/,'galbi'],[/^고등어구이/,'fish'],[/부추전|해물파전/,'jeon'],[/^시금치나물/,'spin'],[/^요거트/,'yog']];
 const pic=r=>{const m=PIC.find(([x])=>x.test(r.n)&&!/청국장/.test(r.n));return m?`<img class="dp" src="${IMG}d-${m[1]}.jpg" alt="${r.n}" loading="lazy">`:''};
 const top0=(img,body,c='')=>`<div class="ph ${c}"><img src="${IMG}${img}.jpg" alt="">${bar()}${body}</div>`;
