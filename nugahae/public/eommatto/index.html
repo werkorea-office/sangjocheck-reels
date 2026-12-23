@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>엄마또?</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/kakao-big-sans@5.2.1/400.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/kakao-big-sans@5.2.1/700.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/kakao-big-sans@5.2.1/800.css">
-<link rel="manifest" href="/nugahae/eommatto/manifest.webmanifest"><link rel="apple-touch-icon" href="/nugahae/eommatto/apple-touch-icon.png"><link rel="icon" href="/nugahae/eommatto/icon-192.png"><meta name="theme-color" content="#fee500"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="엄마또?"><meta property="og:title" content="엄마또? 일주일 식단, 안 겹치게"><meta property="og:description" content="우리 집이 먹는 끼니만, 장 본 재료로 짜 드려요"><meta property="og:image" content="https://sangjocheck.co.kr/nugahae/eommatto/img/og.jpg"><meta name="robots" content="noindex">
+<link rel="manifest" href="/nugahae/eommatto/manifest.webmanifest"><link rel="apple-touch-icon" href="/nugahae/eommatto/apple-touch-icon.png"><link rel="icon" href="/nugahae/eommatto/icon-192.png"><meta name="theme-color" content="#fee500"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="엄마또?"><meta property="og:title" content="엄마또? 일주일 식단, 안 겹치게"><meta property="og:description" content="우리 집이 먹는 끼니만, 장 본 재료로 짜 드려요"><meta property="og:image" content="https://sangjocheck.co.kr/nugahae/eommatto/img/share.png"><meta name="robots" content="noindex">
 <style>
 :root{--or:#fee500;--ye:#fee500;--br:#191919;--sub:#666;--txt:#191919;--bg:#fff;--soft:#f5f5f5;--line:#ebebeb;--sf:inherit;--gr:#2f7d3b;--nav:62px;color-scheme:light}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
@@ -349,6 +349,13 @@ body::before{content:"";position:fixed;z-index:5;top:0;left:0;right:0;height:cal
 .ph header .logo em{background:var(--br);color:var(--ye)}.ph .who{background:var(--br)}
 .ph{padding-top:calc(60px + env(safe-area-inset-top))}.yb{padding-top:calc(28px + env(safe-area-inset-top))}}
 .th,.tr{grid-template-columns:30px repeat(calc(var(--c) - 1),1fr) 1.32fr}.tr .ce{padding-right:6px}.ce>span{max-width:100%}
+
+/* 공유: 사이트 알리기가 주인공 */
+.shb{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;width:100%;margin:14px 0 9px;padding:16px;border-radius:18px;background:var(--ye);text-align:left}
+.shi svg{display:block;width:58px;height:58px;border-radius:15px;box-shadow:0 0 0 2px var(--br)}.shb>span:nth-child(2){flex:1;min-width:0}.shb b{display:block;font-size:19px;letter-spacing:-.04em;line-height:1.3}.shb span span{font-size:14px;color:#3d3900}
+.shb em{flex:0 0 100%;display:flex;align-items:center;justify-content:center;gap:8px;height:50px;margin-top:14px;border-radius:13px;background:var(--br);color:#fff;font-style:normal;font-size:17px;font-weight:700}
+.sr.in1{background:#fff;border-color:#e6e6e6;color:var(--br)}.sr.in1 span span{color:var(--sub)}.sr.in1 i{background:var(--soft)}
+.sh2{display:flex;gap:8px}.sh2 button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;height:52px;border-radius:13px;background:var(--soft);font-size:15px}
 </style></head>
 <body><div id="app"></div><nav aria-label="주요 메뉴"><div id="nav"></div></nav><dialog id="dlg" aria-label="자세히 보기"><div class="in" id="sheet"></div></dialog><div id="toast" role="status"></div>
 <script>
@@ -839,7 +846,7 @@ const A={
  sendone(){const r=rec(week(cur.o)[cur.d]);send(`${cur.o===0&&cur.d%7===tw?'오늘':DN[cur.d%7]+'요일'} ${MN[cur.d/7|0]}은 ${r.n}!\n오는 길에 이것만 사다 줘\n\n${missX(cur.o,cur.d).map(x=>`- ${x} ${amt(x,1)}`).join('\n')}`)},
  bought(){const k=wkey(off),b=S.buy[k]||{};const n=Object.keys(b).filter(x=>b[x]);n.forEach(x=>S.fr[x]=S.fr[x]||1);S.buy[k]={};save();draw();toast(`${n.length}가지를 냉장고에 넣었어요`)},
  share(){const m=shop(off),b=S.buy[wkey(off)]||{},n=Object.keys(m).filter(x=>!b[x]).length,w=off===1?'다음 주':'이번 주',r=(a,i,t,p)=>`<button class="sr" data-a="${a}"><i>${ic(I[i],24)}</i><span><b>${t}</b><span>${p}</span></span>${ic(I.r,18)}</button>`;
-  sheet(top_('공유하기','카톡이나 문자로 보내거나, 바탕화면에 두고 쓰세요.')+`<div style="margin-top:14px">${r('sendweek','cal',w+' 식단표','가족 단톡방에 올려 두세요')}${n?r('sendshop','cart',`장보기 목록 ${n}가지`,'장 보러 가는 식구에게'):''}${r('invite','ppl','엄마또? 알려주기','식단 고민하는 친구에게')}${STAND?'':r('install','down','바탕화면 바로가기','한 번만 누르면 바로 열려요').replace('class="sr"','class="sr in1"')}</div>`)},
+  sheet(top_('공유하기')+`<button class="shb" data-a="invite"><span class="shi">${ICON}</span><span><b>친구에게 엄마또? 알려주기</b><span>카톡으로 우리 사이트를 보내요</span></span><em>${ic(I.share,20)}보내기</em></button>${STAND?'':r('install','down','바탕화면 바로가기','한 번만 누르면 바로 열려요').replace('class="sr"','class="sr in1"')}<h4>우리 가족에게 보내기</h4><div class="sh2"><button data-a="sendweek">${ic(I.cal,22)}<b>${w} 식단표</b></button>${n?`<button data-a="sendshop">${ic(I.cart,22)}<b>장보기 ${n}가지</b></button>`:''}</div>`)},
  invite(){send('“엄마, 또 이거야?” 들어 보셨죠?\n\n[엄마또?]\n일주일 식단을 안 겹치게 한 번에 짜 줘요. 장볼 것도 알아서 나와요. 가입도 없어요.')},
  egshot(){undo=null;shot={items:[],url:'',eg:1,hidden:0};take({items:[['계란','재료'],['두부','재료'],['돼지고기','재료'],['김치','재료'],['애호박','재료'],['감자','재료'],['양파','재료'],['대파','재료'],['콩나물','재료'],['어묵','재료',1],['멸치볶음','반찬'],['장조림','반찬'],['우유','기타'],['사과','기타']].map(([n,k,q])=>({n,k,q:!!q})),hidden:2})},
  undo(){if(undo){Object.assign(S,JSON.parse(undo));undo=null;save();draw()}dlg.close();toast('전 목록으로 되돌렸어요')}
