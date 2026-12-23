@@ -232,6 +232,9 @@ nav{z-index:3}
 @media (min-height:700px){.on1 .pick button{height:78px}.on1 .pick b{font-size:19px}}
 @media (max-height:600px){.on1 .pick button{height:56px}.on1 .yb h2{font-size:23px}.cv{aspect-ratio:2.35/1}.ph .hero{padding:4px 18px 8px}.on1 .pick2{height:234px}}
 .ce.sl span{word-break:break-all}
+.lh{margin-right:auto;font-size:0}.lh .logo{margin:0;color:inherit}
+.on1 .pick b em{font-style:normal;font-size:12px;background:var(--ye);border-radius:5px;padding:2px 6px;margin-left:7px;vertical-align:2px;letter-spacing:-.02em}
+.go2{flex:none;padding:6px 22px calc(14px + env(safe-area-inset-bottom));display:flex}.go2 .btn{height:50px}
 </style></head>
 <body><div id="app"></div><nav aria-label="주요 메뉴"><div id="nav"></div></nav><dialog id="dlg" aria-label="자세히 보기"><div class="in" id="sheet"></div></dialog><div id="toast" role="status"></div>
 <script>
@@ -471,7 +474,8 @@ function shop(o){const p=week(o),m={};
   for(const x in m)m[x].d.sort();return m}
 const amt=(x,n)=>{const a=AMT[x];if(!a)return'';let v=a[0]*S.ppl*n;v=a[1]==='g'?Math.ceil(v/50)*50:Math.ceil(v-.05);return v>=1000&&a[1]==='g'?(v/1000).toFixed(1).replace('.0','')+'kg':v+a[1]};
 // ---- 화면 ----
-const head=`<h1 class="logo" aria-label="엄마또?">엄마${LOGO}</h1>`;
+const head=`<h1 class="lh"><button class="logo" data-a="land" aria-label="엄마또? 첫 화면으로">엄마${LOGO}</button></h1>`;
+let land=!(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true);
 const IMG=LIVE?location.pathname.replace(/(\/eommatto).*$/,'$1')+'/img/':'img/';
 const fam=(h=S.hh)=>h==='two'||h==='adult'?'two':'fam';
 const PIC=[[/된장찌개/,'doen'],[/^제육볶음/,'jeyuk'],[/^계란말이/,'roll'],[/^콩나물무침/,'kong'],[/갈비찜/,'galbi'],[/^고등어구이/,'fish'],[/부추전|해물파전/,'jeon'],[/^시금치나물/,'spin'],[/^요거트/,'yog']];
@@ -518,9 +522,9 @@ let pick='';
 const mealBtns=(k,a)=>`<div class="mr"><b>${k==='w'?'평일':'주말'}</b>${ORD.map(q=>`<button data-g="${k}${q}" class="${a.includes(q)?'on':''}" aria-pressed="${a.includes(q)}">${MN[q]}</button>`).join('')}</div>`;
 function vOn(){const cov=(h,f)=>`<div class="yb"><div class="logo">엄마${LOGO}</div><h2>${h}</h2></div><img class="cv" src="${IMG}c-${f}.jpg" alt="">`;
   if(pick)return`<div class="on1">${cov('어느 끼니를<br>함께 드세요?',fam(pick))}<div class="pick2"><button class="bk" data-a="unpick">${ic(I.l,17)}${HH[pick].t}</button>${mealBtns('w',S.meals.w)}${mealBtns('e',S.meals.e)}<button class="btn" data-a="start" ${S.meals.w.length+S.meals.e.length?'':'disabled'}>일주일 식단 보기</button></div><p class="ft">고른 끼니만 식단표에 나옵니다. 나중에 바꿀 수 있습니다.</p></div>`;
-  return`<div class="on1">${cov('이번 주 식탁,<br>누구와 드세요?','fam')}<div class="pick">${Object.entries(HH).map(([h,v])=>`<button data-h="${h}"><span><b>${v.t}</b><span>${v.s}</span></span>${ic(I.r,20)}</button>`).join('')}</div><p class="ft">두 번만 누르시면 일주일 식단이 채워집니다. 가입은 없습니다.</p></div>`}
+  return`<div class="on1">${cov('이번 주 식탁,<br>누구와 드세요?','fam')}<div class="pick">${Object.entries(HH).map(([h,v])=>`<button data-h="${h}"><span><b>${v.t}${S.hh===h?'<em>우리 집</em>':''}</b><span>${v.s}</span></span>${ic(I.r,20)}</button>`).join('')}</div>${S.hh?`<div class="go2"><button class="btn" data-a="resume">우리 집 식단 이어서 보기</button></div>`:'<p class="ft">두 번만 누르시면 일주일 식단이 채워집니다. 가입은 없습니다.</p>'}</div>`}
 const STAND=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-function draw(){const on=!S.hh;document.querySelector('nav').hidden=on;$('#app').style.paddingBottom=on?'0':'';
+function draw(){const on=!S.hh||land;document.querySelector('nav').hidden=on;$('#app').style.paddingBottom=on?'0':'';
   $('#app').innerHTML=on?vOn():{week:vWeek,day:vDay,shop:vShop,home:vHome}[view]();quiet=1;
   if(on)return;const b=(v,i,t)=>`<button data-v="${v}" class="${view===v?'on':''}" ${view===v?'aria-current="page"':''}>${ic(I[i])}${t}`;
   const m=shop(off),bb=S.buy[wkey(off)]||{},c=Object.keys(m).filter(x=>!bb[x]).length;
@@ -573,7 +577,7 @@ async function loadMeals(force){if(!LIVE||!sch()||!S.kids.length)return;let got=
     try{const j=await getJSON(`meals?o=${k.o}&c=${k.c}&from=${w.replace(/-/g,'')}`),d={};for(let q=0;q<5;q++){const l=j.days[dateOf(o,q).replace(/-/g,'')];if(l&&l.length)d[q]=l}
       const was=JSON.stringify((b[w]||{}).d);b[w]={t:now,d};if(JSON.stringify(d)!==was)got=1}catch(e){bad=1}})));
   for(const c in S.meal)for(const w in S.meal[c])if(![-1,0,1].map(wkey).includes(w))delete S.meal[c][w];
-  if(got){let n=0;[0,1].forEach(o=>{const p=S.plan[wkey(o)];if(!p)return;const ds=todo(o).filter(x=>x<7&&rec(p[x])&&rec(p[x]).tags.some(t=>lunchTags(x,o).includes(t)));if(ds.length){n+=ds.length;fill(o,ds)}});alts=[];save();draw();toast(n?`급식과 겹치는 저녁 ${n}끼를 바꿨어요`:'급식표를 가져왔어요')}
+  if(got){let n=0;[0,1].forEach(o=>{const p=S.plan[wkey(o)];if(!p)return;const ds=todo(o).filter(x=>x<7&&rec(p[x])&&rec(p[x]).tags.some(t=>lunchTags(x,o).includes(t)));if(ds.length){n+=ds.length;fill(o,ds)}});alts=[];save();draw();if(!land)toast(n?`급식과 겹치는 저녁 ${n}끼를 바꿨어요`:'급식표를 가져왔어요')}
   else if(bad)toast('급식표를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요')}
 const REG=[['B10','서울'],['J10','경기'],['E10','인천'],['I10','세종'],['G10','대전'],['M10','충북'],['N10','충남'],['K10','강원'],['D10','대구'],['R10','경북'],['C10','부산'],['H10','울산'],['S10','경남'],['F10','광주'],['Q10','전남'],['P10','전북'],['T10','제주']];
 let sq={q:'',r:''},sr=null;
@@ -666,8 +670,10 @@ const A={
  dpick(){$('#sheet').innerHTML='';pickView()},
  doff(){week(cur.o)[cur.d]={off:1};done()},
  more(){mkAlts();draw()},
+ land(){land=true;draw()},
+ resume(){land=false;quiet=0;draw()},
  unpick(){pick='';draw()},
- start(){S.hh=pick;S.ppl=HH[pick].p;pick='';save();quiet=0;view='week';draw();if(LIVE&&S.hh==='kid'&&!S.kids.length)setTimeout(A.school,900);else loadMeals()},
+ start(){land=false;S.hh=pick;S.ppl=HH[pick].p;pick='';save();quiet=0;view='week';draw();if(LIVE&&S.hh==='kid'&&!S.kids.length)setTimeout(A.school,900);else loadMeals()},
  meals(){sheet(top_('함께 먹는 끼니','고른 끼니만 식단표와 장보기에 나와요.')+`<div style="margin-top:14px">${mealBtns('w',S.meals.w)}${mealBtns('e',S.meals.e)}</div><div class="acts"><button class="btn" data-a="close">다 골랐어요</button></div>`,1)},
  ask(){if(!alts.length)return;const p=week(0)[tw+7*meal];send(`오늘 ${MN[meal]} 골라줘!\n\n${[rec(p)?p:null,...alts].filter(x=>x!==null).map((x,i)=>`${i+1}. ${rec(x).n}`).join('\n')}\n\n번호만 답장해 줘`)},
  sendweek(){if(off<0)off=0;const p=week(off),m=monday(off),us=mealsUsed(),td=todo(off);if(!td.length)return toast('함께 먹는 끼니를 먼저 골라 주세요');
@@ -699,6 +705,7 @@ document.addEventListener('click',e=>{
   else if(d.b){const k=wkey(off);S.buy[k]=S.buy[k]||{};S.buy[k][d.b]=!S.buy[k][d.b];const y=$('.scroll').scrollTop;save();draw();$('.scroll').scrollTop=y}
   else if(d.n){S.ppl=Math.min(9,Math.max(1,S.ppl+ +d.n));save();draw()}
   else if(d.h){if(!S.hh){pick=d.h;S.meals=JSON.parse(JSON.stringify(DEF[d.h]));return draw()}
+    if(land){land=false;if(S.hh===d.h){quiet=0;return draw()}}
     if(S.hh!==d.h){S.hh=d.h;S.ppl=HH[d.h].p;S.meals=JSON.parse(JSON.stringify(DEF[d.h]));[0,1].forEach(o=>{if(S.plan[wkey(o)])fill(o,todo(o).filter(x=>{const v=S.plan[wkey(o)][x];return v===null||rec(v)}))});alts=[];meal=-1;save();quiet=0;draw();loadMeals();return A.meals()}dlg.close()}
   else if(d.g){const a=S.meals[d.g[0]],q=+d.g[1];S.meals[d.g[0]]=a.includes(q)?a.filter(x=>x!==q):a.concat(q);alts=[];meal=-1;if(!S.hh)return draw();save();draw();A.meals()}
   else if(d.q){meal=+d.q;alts=[];seen=[];draw()}
