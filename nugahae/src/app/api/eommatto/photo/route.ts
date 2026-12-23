@@ -29,8 +29,10 @@ export async function POST(req: NextRequest) {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
       body: JSON.stringify({
-        model: process.env.AI_VISION_MODEL ?? "claude-haiku-5-5",
-        max_tokens: 1500,
+        model: "claude-haiku-5-5",
+        // 생각하는 분량도 max_tokens에 들어간다. 작으면 목록이 중간에 잘린다.
+        max_tokens: 4000,
+        output_config: { effort: "low" },
         messages: [{ role: "user", content: [
           { type: "image", source: { type: "base64", media_type: "image/jpeg", data: Buffer.from(img).toString("base64") } },
           { type: "text", text: PHOTO_PROMPT },
@@ -42,10 +44,10 @@ export async function POST(req: NextRequest) {
       console.error("eommatto photo upstream", r.status, (await r.text()).slice(0, 300));
       return fail(502, `AI_ERROR_${r.status}`, "사진을 읽지 못했어요. 재료를 적거나 골라 주세요.");
     }
-    const j = (await r.json()) as { content?: { type: string; text?: string }[]; usage?: { input_tokens: number; output_tokens: number } };
-    console.info("eommatto photo usage", j.usage?.input_tokens, j.usage?.output_tokens);
+    const j = (await r.json()) as { content?: { type: string; text?: string }[]; stop_reason?: string; usage?: { input_tokens: number; output_tokens: number } };
+    console.info("eommatto photo usage", j.usage?.input_tokens, j.usage?.output_tokens, j.stop_reason);
     const v = parsePhoto((j.content ?? []).map((c) => c.text ?? "").join(""));
-    return v ? NextResponse.json(v) : fail(422, "UNREADABLE", "재료를 읽지 못했어요. 더 밝게, 한 칸씩 가까이 찍어 주세요.");
+    return v ? NextResponse.json({ ...v, used: [j.usage?.input_tokens ?? 0, j.usage?.output_tokens ?? 0] }) : fail(422, `UNREADABLE_${j.stop_reason}`, "재료를 읽지 못했어요. 더 밝게, 한 칸씩 가까이 찍어 주세요.");
   } catch (e) {
     console.error("eommatto photo", String(e).slice(0, 200));
     return fail(504, "AI_TIMEOUT", "사진을 읽는 데 시간이 너무 걸렸어요. 다시 해 보시거나 재료를 적어 주세요.");

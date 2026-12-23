@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>엄마또?</title>
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/kakao-big-sans@5.2.1/400.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/kakao-big-sans@5.2.1/700.css">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/kakao-big-sans@5.2.1/400.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/kakao-big-sans@5.2.1/700.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/kakao-big-sans@5.2.1/800.css">
 <link rel="manifest" href="/nugahae/eommatto/manifest.webmanifest"><link rel="apple-touch-icon" href="/nugahae/eommatto/apple-touch-icon.png"><link rel="icon" href="/nugahae/eommatto/icon-192.png"><meta name="theme-color" content="#fee500"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="엄마또?"><meta property="og:title" content="엄마또? 일주일 식단, 안 겹치게"><meta property="og:description" content="우리 집이 먹는 끼니만, 장 본 재료로 짜 드려요"><meta property="og:image" content="https://sangjocheck.co.kr/nugahae/eommatto/img/og.jpg"><meta name="robots" content="noindex">
 <style>
 :root{--or:#fee500;--ye:#fee500;--br:#191919;--sub:#666;--txt:#191919;--bg:#fff;--soft:#f5f5f5;--line:#ebebeb;--sf:inherit;--gr:#2f7d3b;--nav:62px;color-scheme:light}
@@ -310,6 +310,25 @@ nav .cam{font-size:12.5px}
 @media (min-height:740px){.wk7{height:112px}}
 .wk7 b{font-size:clamp(17px,5.1vw,23.5px)}
 @media (min-height:601px){.yb .logo{font-size:58px}.on1 .yb h2,.on1:has(.go2) .yb h2{font-size:23px}}
+
+/* 노란 요일 칸, 좌우 끝까지 가는 버튼 */
+.wk7,.wk7 b,.wk7 b:nth-child(n){background:var(--ye)}
+.wk7{border-top:2px solid var(--br);border-bottom:2px solid var(--br)}
+.wk7 b{font-weight:800;border-left:2px solid var(--br)}.wk7 b:last-child{border-right:2px solid var(--br)}.wk7 b:first-child{border-left-width:2px}
+.on1{background:#fff}
+.on1 .pick,.on1:has(.go2) .pick{padding:0;gap:0}
+.on1 .pick button,.on1:has(.go2) .pick button,.on1 .pick button:last-child{border:0;border-bottom:1px solid #e2e2e2;border-radius:0;box-shadow:none;padding:0 18px 0 22px;height:68px}
+.on1 .pick button.my,.on1:has(.go2) .pick button.my{border:0;border-bottom:1px solid #e2e2e2;background:#fffbd1;box-shadow:inset 6px 0 var(--ye);padding:0 18px 0 22px}
+.on1 .pick button:active{transform:none}
+.pr,.on1:has(.go2) .pr{padding:0}.pr span,.pr span+span{border-radius:0;height:54px}
+.on1:has(.go2) .pr span{height:50px}
+.go2{padding:0}.go2 .btn{height:calc(60px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);border-radius:0;font-size:18px}
+.on1:not(:has(.go2)) .pr{padding-bottom:env(safe-area-inset-bottom);background:var(--br)}
+@media (min-height:740px){.on1 .pick button,.on1:has(.go2) .pick button,.on1 .pick button:last-child{height:78px}}
+@media (max-height:640px){.on1:has(.go2) .pick button,.on1:has(.go2) .pick button:last-child{height:62px}.on1:has(.go2) .pr span{height:44px}.go2 .btn{height:54px}}
+@media (max-height:600px){.on1 .pick button,.on1:has(.go2) .pick button,.on1 .pick button:last-child,.on1:has(.go2) .pick button:last-child{height:54px}.pr span,.on1:has(.go2) .pr span{height:40px}.go2 .btn{height:48px}}
+.on1 .pr{margin:0}.wk7 b{font-size:clamp(16px,4.7vw,22px);letter-spacing:-.04em}
+.on1 .pick button:last-child,.on1:has(.go2) .pick button:last-child{border-bottom:0}
 </style></head>
 <body><div id="app"></div><nav aria-label="주요 메뉴"><div id="nav"></div></nav><dialog id="dlg" aria-label="자세히 보기"><div class="in" id="sheet"></div></dialog><div id="toast" role="status"></div>
 <script>
@@ -707,7 +726,7 @@ function readList(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');const j=JSON.pa
     items.push({n,k:ING.includes(n)?'재료':x.kind==='반찬'?'반찬':x.kind==='재료'?'재료':'기타',q:x.sure===false})}
   return{items:items.slice(0,45),hidden:Math.max(0,Math.min(99,parseInt(j.hidden)||0))}}
 const myId=()=>{let i='';try{i=localStorage.getItem('eommatto-id')||'';if(!i){i=crypto.randomUUID();localStorage.setItem('eommatto-id',i)}}catch(e){}return i||'00000000-0000-4000-8000-000000000000'};
-async function readLive(blob,signal){const r=await fetch(API+'photo',{method:'POST',headers:{'content-type':'image/jpeg','x-em-id':myId()},body:blob,signal}),j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.message||'');e.say=j.message;throw e}return j}
+async function readLive(blob,signal){const r=await fetch(API+'photo',{method:'POST',headers:{'content-type':'image/jpeg','x-em-id':myId()},body:blob,signal}),j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.message||'');if(location.hash==='#phototest')document.title='사진 시험 '+r.status+' '+j.code;e.say=j.message;throw e}if(location.hash==='#phototest')document.title='사진 시험 '+(j.used||[]).join(' / ');return j}
 async function onPhoto(f){
   if(!shot||shot.eg)undo=null;if(!shot||shot.eg)shot={items:[],url:'',eg:0,hidden:0};
   let blob;try{blob=await shrink(f)}catch(e){return shotErr('사진을 열지 못했어요. 다시 찍어 주세요.')}
