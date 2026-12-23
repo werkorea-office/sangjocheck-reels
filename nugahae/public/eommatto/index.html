@@ -236,6 +236,17 @@ nav{z-index:3}
 .on1 .pick b em{font-style:normal;font-size:12px;background:var(--ye);border-radius:5px;padding:2px 6px;margin-left:7px;vertical-align:2px;letter-spacing:-.02em}
 .go2{flex:none;padding:6px 22px calc(14px + env(safe-area-inset-bottom));display:flex}.go2 .btn{height:50px}
 @media (max-height:699px){.on1:has(.go2) .cv{aspect-ratio:2.2/1}.on1:has(.go2) .pick button{height:58px}.on1:has(.go2) .yb h2{font-size:26px}}@media (max-height:600px){.on1:has(.go2) .pick button{height:52px}.on1:has(.go2) .yb h2{font-size:21px}}
+
+/* 급식 알림판 */
+.sb{display:flex;align-items:center;gap:11px;margin:12px 14px 4px;padding:9px 10px 9px 12px;border-radius:14px;background:var(--br);color:#fff;width:calc(100% - 28px);min-height:56px}
+.sb i{color:var(--ye);flex:none}.sb>span{flex:1;min-width:0}.sb b{display:block;font-size:15.5px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sb b small{font-size:12px;font-weight:400;color:#cfcfcf;margin-left:3px}
+.sb span span{display:block;font-size:13px;color:#e4e4e4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.sb em{flex:none;font-style:normal;font-weight:700;font-size:14px;color:var(--br);background:var(--ye);border-radius:9px;padding:9px 11px}
+.ce.gs span{font-size:13px;font-weight:700;background:var(--ye);border-radius:7px;padding:5px 8px;white-space:nowrap}
+.lw div{display:flex;gap:14px;padding:11px 0;border-bottom:1px solid var(--line)}.lw .t{background:#fffbd1;margin:0 -18px;padding:11px 18px}.lw b{width:26px;flex:none;font-size:16px;line-height:1.2}.lw small{display:block;font-size:12px;font-weight:400;color:var(--sub);margin-top:2px}.lw p{font-size:15px;line-height:1.5}.lw p span{color:#999}
+.sheet .days{overflow-y:auto;scrollbar-width:none}.tb .tr{min-height:37px}
+@media (max-height:640px){.sb{min-height:50px;padding-top:6px;padding-bottom:6px;margin-top:10px;margin-bottom:0}.sb em{padding:7px 10px}}
+@media (max-height:640px){#app:has(.days):has(.sb) .hero{padding:2px 18px 6px}#app:has(.days):has(.sb) .hero h2{font-size:20px}.sb~.days{padding-top:0}.sb~.days .th{height:26px}.sb~.duo button{height:33px}.sb~.acts{padding:5px 18px 9px}}
 </style></head>
 <body><div id="app"></div><nav aria-label="주요 메뉴"><div id="nav"></div></nav><dialog id="dlg" aria-label="자세히 보기"><div class="in" id="sheet"></div></dialog><div id="toast" role="status"></div>
 <script>
@@ -484,6 +495,15 @@ const pic=r=>{const m=PIC.find(([x])=>x.test(r.n)&&!/청국장/.test(r.n));retur
 const top0=(img,body,c='')=>`<div class="ph ${c}"><img src="${IMG}${img}.jpg" alt="">${bar()}${body}</div>`;
 const bar=()=>`<header>${head}<button class="who" data-a="who">${esc(sch()&&(LIVE?S.kids.length:S.school)?LIVE?S.kids[0].n+(S.kids.length>1?` 외 ${S.kids.length-1}`:''):S.school:HH[S.hh].t)}</button><button class="ib" data-a="share" aria-label="공유하기">${ic(I.share,24)}</button></header>`;
 const weeksAgo=g=>g>=28?'한 달 만에':g>=14?Math.floor(g/7)+'주 만에':g+'일 만에';
+// 급식 알림판: 아이와 함께인 집은 표 위에 늘 보인다
+const noSch=()=>LIVE&&S.hh==='kid'&&!S.kids.length;
+function schBar(o){if(noSch())return`<button class="sb" data-a="school"><i>${ic(I.sch,24)}</i><span><b>우리 아이 학교 급식</b><span>학교만 고르면 급식표가 떠요</span></span><em>학교 찾기</em></button>`;
+  if(!sch())return'';const ds=[0,1,2,3,4].filter(d=>lunchBy(d,o).length),d=o===0&&tw<5?tw:ds[0],l=d===undefined?null:lunch(d,o),n=LIVE?S.kids[0].n.replace(/등학교$/,'').replace(/학교$/,''):'예시';
+  return`<button class="sb" data-a="lweek"><i>${ic(I.sch,24)}</i><span><b>${o===0&&d===tw?'오늘 급식':d===undefined?o?'다음 주 급식':'이번 주 급식':DN[d]+'요일 급식'} <small>${esc(n)}</small></b><span>${l?esc(l.map(y=>y[0]).filter(x=>!/밥$/.test(x)||/덮밥|볶음밥|비빔밥/.test(x)).join(', ')):ds.length?'오늘은 급식이 없는 날이에요':'올라온 급식표가 없어요'}</span></span><em>급식표</em></button>`}
+function lunchWeek(o){const ks=LIVE?S.kids:[{n:S.school||'예시 급식'}];sheet(top_(`${o===0?'이번 주':o===1?'다음 주':'지난주'} 급식표`,LIVE?'학교가 교육부에 올린 급식표예요.':'예시 급식이에요. 정식 주소에서 아이 학교를 고르면 진짜 급식이 떠요.')+
+  ks.map((k,i)=>`<h4>${esc(k.n)}</h4><div class="lw">${[0,1,2,3,4].map(d=>{const x=LIVE?(((S.meal[k.c]||{})[wkey(o)]||{}).d||{})[d]:L[d].map(y=>y[0]);return`<div class="${o===0&&d===tw?'t':''}"><b>${DN[d]}<small>${dateOf(o,d).slice(8)*1}</small></b><p>${x?esc(x.join(', ')):'<span>급식 없음</span>'}</p></div>`}).join('')}</div>`).join('')+
+  `<p class="p" style="margin-top:12px">저녁은 이 급식과 겹치지 않게 골랐어요. 알레르기는 학교 급식표에서 꼭 확인하세요.</p><div class="acts"><button class="btn w" data-a="school">학교 바꾸기</button><button class="btn" data-a="lnext">${o===1?'이번 주 보기':'다음 주 보기'}</button></div>`)}
+let lo=0;
 function vWeek(){const p=week(off),m=monday(off),from=off===0?tw:off<0?7:0,k=off===0?'이번 주':off===1?'다음 주':'지난주',hasL=[0,1,2,3,4].some(d=>lunchBy(d,off).length),us=ORD.filter(q=>mealsUsed().includes(q)||q===1&&hasL&&mealsUsed().length),td=off<0?[]:todo(off);
   const s=sidesOf(off).map((i,q)=>[q?3:0,R[i].n]).filter(x=>off<0||off>0||x[0]>=tw),ok=td.filter(x=>rec(p[x])&&!miss(rec(p[x])).length).length;
   const sub=off<0?'이렇게 드셨어요':stock()>=5?`있는 걸로 ${ok}끼 돼요`:td.length?`${td.length}끼를 정했어요`:'함께 먹는 끼니가 없어요';
@@ -492,16 +512,16 @@ function vWeek(){const p=week(off),m=monday(off),from=off===0?tw:off<0?7:0,k=off
   let body;
   if(!us.length)body='';else if(us.length===1){const q=us[0];body=rows.map(d=>{const x=p[d+7*q],r=rec(x),past=d<from,g=r&&!past&&q<2?since(off,d+7*q,r.i):0;
     return`<div class="day ${cls(d)}"><button class="go ${quiet?'':'pop'}" style="animation-delay:${d*55}ms" data-d="${d+7*q}">${dd(d)}<span class="nm"><b>${esc(nameOf(x))}</b><span>${r?past?'지난 식사':`${r.t}분, ${stat(r)}${g?`, ${weeksAgo(g)}`:''}`:x&&x.c?'직접 적은 메뉴':'이날은 장보기에서 빠져요'}</span></span></button>${past?'':`<button class="sw" data-s="${d+7*q}" aria-label="${DN[d]}요일 다른 메뉴로">${ic(I.swap,21)}</button>`}</div>`}).join('')}
-  else body=`<div class="th" style="--c:${us.length}"><span></span>${us.map((q,z)=>`<span>${MN[q]}${z===us.length-1&&td.some(x=>rec(p[x])&&miss(rec(p[x])).length)?'<small><i></i>살 것 있음</small>':''}</span>`).join('')}</div>`+rows.map(d=>`<div class="day tr ${cls(d)}" style="--c:${us.length}">${dd(d)}${us.map((q,z)=>{const x=p[d+7*q],r=rec(x),past=d<from;if(q===1&&(!isOn(1,d)||past&&x===null)&&lunchBy(d,off).length)return`<button class="ce sl" data-u="${d}"><span><small>급식</small>${esc(lunchTop(d,off))}</span></button>`;if(!isOn(q,d)&&!past||past&&x===null)return'<span class="ce no">따로</span>';
+  else body=`<div class="th" style="--c:${us.length}"><span></span>${us.map((q,z)=>`<span>${MN[q]}${z===us.length-1&&td.some(x=>rec(p[x])&&miss(rec(p[x])).length)?'<small><i></i>살 것 있음</small>':''}</span>`).join('')}</div>`+rows.map(d=>`<div class="day tr ${cls(d)}" style="--c:${us.length}">${dd(d)}${us.map((q,z)=>{const x=p[d+7*q],r=rec(x),past=d<from;if(q===1&&(!isOn(1,d)||past&&x===null)&&lunchBy(d,off).length)return`<button class="ce sl" data-u="${d}"><span><small>급식</small>${esc(lunchTop(d,off))}</span></button>`;if(q===1&&d<5&&!past&&!isOn(1,d)&&noSch())return'<button class="ce gs" data-a="school"><span>급식 보기</span></button>';if(!isOn(q,d)&&!past||past&&x===null)return'<span class="ce no">따로</span>';
     return`<button class="ce ${quiet?'':'pop'}" style="animation-delay:${d*45+z*30}ms" data-d="${d+7*q}"><span>${esc(x&&x.off?'외식':nameOf(x))}${r&&!past&&miss(r).length?'<i class="buy" title="장볼 것 있음"></i>':''}</span></button>`}).join('')}</div>`).join('');
-  return top0('w-'+fam(),`<div class="hero"><h2>${k} 식단,<br>${sub}</h2><div class="wk"><button data-w="-1" aria-label="앞 주" ${off<=-1||off===0&&!S.plan[wkey(-1)]?'disabled':''}>${ic(I.l,18)}</button><span>${md(m)} - ${md(new Date(m.getTime()+6*DAY))}</span><button data-w="1" aria-label="다음 주" ${off>=1?'disabled':''}>${ic(I.r,18)}</button></div></div>`)+`<div class="sheet"><div class="days ${us.length>1?'tb':''}">${body||'<div class="empty"><b>고른 끼니가 없어요</b>아래에서 함께 드시는 끼니를 골라 주세요.</div>'}</div>
-<div class="duo">${LIVE&&S.hh==='kid'&&!S.kids.length?'<button data-a="school"><b>아이 학교</b><span>골라서 급식 보기</span></button>':`<button data-a="meals"><b>끼니</b><span>${mealSum()}</span></button>`}<button data-a="sides"><b>밑반찬</b><span>${s.map(x=>x[1]).join(', ')||'보기'}</span></button></div>
+  return top0('w-'+fam(),`<div class="hero"><h2>${k} 식단,<br>${sub}</h2><div class="wk"><button data-w="-1" aria-label="앞 주" ${off<=-1||off===0&&!S.plan[wkey(-1)]?'disabled':''}>${ic(I.l,18)}</button><span>${md(m)} - ${md(new Date(m.getTime()+6*DAY))}</span><button data-w="1" aria-label="다음 주" ${off>=1?'disabled':''}>${ic(I.r,18)}</button></div></div>`)+`<div class="sheet">${schBar(off)}<div class="days ${us.length>1?'tb':''}">${body||'<div class="empty"><b>고른 끼니가 없어요</b>아래에서 함께 드시는 끼니를 골라 주세요.</div>'}</div>
+<div class="duo"><button data-a="meals"><b>끼니</b><span>${mealSum()}</span></button><button data-a="sides"><b>밑반찬</b><span>${s.map(x=>x[1]).join(', ')||'보기'}</span></button></div>
 <div class="acts"><button class="btn w sq" data-a="again" aria-label="다시 짜기">${ic(I.re,21)}</button><button class="btn" data-a="buyin">${ic(I.cart,20)}장 본 걸로 짜기</button><button class="btn w sq" data-a="sendweek" aria-label="식구에게 보내기">${ic(I.chat,21)}</button></div></div>`}
 let meal=-1;
 function vDay(){const p=week(0),us=ORD.filter(q=>isOn(q,tw));if(meal<0||!us.includes(meal)){const h=new Date().getHours();meal=us.find(q=>q===2&&h<10||q===1&&h<14||q===0)??us[us.length-1]??0;alts=[]}
   const ix=tw+7*meal,x=p[ix],r=rec(x),l=meal===0?lunch(tw):null,ask=LIVE&&S.hh==='kid'&&!S.kids.length;
   if(!alts.length)mkAlts();
-  return top0(meal===2?'morn':meal===1?'sea':'c-'+fam(),(us.length>1?`<div class="seg">${us.map(q=>`<button data-q="${q}" class="${q===meal?'on':''}" aria-pressed="${q===meal}">${MN[q]}</button>`).join('')}</div>`:'')+`<button class="big" ${us.length?`data-d="${ix}" data-o="0"`:'data-a="meals"'}><b>${esc(nameOf(x))}</b><span>${r?`${r.t}분, ${stat(r)}`:us.length?'오늘은 요리 쉬는 날이에요':'눌러서 함께 드시는 끼니를 골라 주세요'}</span></button>`,'dy')+`<div class="sheet fit">${l?`<button class="lunch" data-a="lunch"><b>${LIVE?'오늘 급식':DN[tw]+'요일 급식 예시'}</b><span>${esc(l.map(y=>y[0]).join(', '))}</span></button>`:ask?'<button class="lunch" data-a="school"><b>아이 학교 고르기</b><span>급식표가 자동으로 떠요</span></button>':''}
+  return top0(meal===2?'morn':meal===1?'sea':'c-'+fam(),(us.length>1?`<div class="seg">${us.map(q=>`<button data-q="${q}" class="${q===meal?'on':''}" aria-pressed="${q===meal}">${MN[q]}</button>`).join('')}</div>`:'')+`<button class="big" ${us.length?`data-d="${ix}" data-o="0"`:'data-a="meals"'}><b>${esc(nameOf(x))}</b><span>${r?`${r.t}분, ${stat(r)}`:us.length?'오늘은 요리 쉬는 날이에요':'눌러서 함께 드시는 끼니를 골라 주세요'}</span></button>`,'dy')+`<div class="sheet fit">${schBar(0)}
 <h4>이건 어떠세요</h4>${meal===2?'':`<div class="tabs">${['전체','있는 걸로','15분','국물','한그릇','안 맵게'].map(f=>`<button class="tab ${f===filt?'on':''}" data-f="${f}" aria-pressed="${f===filt}">${f}</button>`).join('')}</div>`}
 <div class="alt">${alts.map(i=>`<button data-p="${i}"><span>${rec(i).n}</span><small>${rec(i).t}분</small></button>`).join('')||'<p class="p" style="grid-column:1/4;text-align:center;padding:26px 0">조건에 맞는 메뉴가 없어요</p>'}</div>
 <div class="acts"><button class="btn w s" data-a="more">${ic(I.re,18)}더 보기</button><button class="btn" data-a="ask">${ic(I.chat,20)}가족한테 골라달라기</button></div></div>`}
@@ -671,6 +691,8 @@ const A={
  dpick(){$('#sheet').innerHTML='';pickView()},
  doff(){week(cur.o)[cur.d]={off:1};done()},
  more(){mkAlts();draw()},
+ lweek(){lo=view==='week'?off:0;lunchWeek(lo)},
+ lnext(){lo=lo===1?0:1;lunchWeek(lo)},
  land(){land=true;draw()},
  resume(){land=false;quiet=0;draw()},
  unpick(){pick='';draw()},
