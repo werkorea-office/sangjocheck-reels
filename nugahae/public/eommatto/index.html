@@ -579,7 +579,7 @@ function vWeek(){const p=week(off),m=monday(off),from=off===0?tw:off<0?7:0,k=off
     return`<button class="ce ${quiet?'':'pop'}" style="animation-delay:${d*45+z*30}ms" data-d="${d+7*q}"><span>${esc(x&&x.off?'외식':nameOf(x))}${r&&!past&&miss(r).length?'<i class="buy" title="장볼 것 있음"></i>':''}</span></button>`}).join('')}</div>`).join('');
   return top0('w-'+fam(),`<div class="hero"><h2>${k} 식단,<br>${sub}</h2><div class="wk"><button data-w="-1" aria-label="앞 주" ${off<=-1||off===0&&!S.plan[wkey(-1)]?'disabled':''}>${ic(I.l,18)}</button><span>${md(m)} - ${md(new Date(m.getTime()+6*DAY))}</span><button data-w="1" aria-label="다음 주" ${off>=1?'disabled':''}>${ic(I.r,18)}</button></div></div>`)+`<div class="sheet">${schBar(off)}<div class="days ${us.length>1?'tb':''}">${body||'<div class="empty"><b>고른 끼니가 없어요</b>아래에서 함께 드시는 끼니를 골라 주세요.</div>'}</div>
 <div class="duo"><button data-a="meals"><span><small>함께 먹는 끼니</small><em>바꾸기</em></span><b>${mealSum()}</b></button><button data-a="sides"><span><small>이번 밑반찬</small><em>보기</em></span><b>${s.map(x=>x[1]).join(', ')||'골라 보기'}</b></button></div>
-<div class="acts"><button class="btn w s" data-a="again">${ic(I.re,18)}다시 짜기</button><button class="btn" data-a="buyin">${ic(I.cart,20)}장 본 걸로 짜기</button></div></div>`}
+<div class="acts"><button class="btn w s" data-a="again">${ic(I.re,18)}다시 짜기</button><button class="btn" data-a="buyin">${ic(I.cam,20)}장 본 걸로 짜기</button></div></div>`}
 let meal=-1;
 function vDay(){const p=week(0),us=ORD.filter(q=>isOn(q,tw));if(meal<0||!us.includes(meal)){const h=new Date().getHours();meal=us.find(q=>q===2&&h<10||q===1&&h<14||q===0)??us[us.length-1]??0;alts=[]}
   const ix=tw+7*meal,x=p[ix],r=rec(x),l=meal===0?lunch(tw):null,ask=LIVE&&S.hh==='kid'&&!S.kids.length;
@@ -688,7 +688,7 @@ function readText(t){const items=[],add=(n,k)=>{if(!items.some(x=>x.n===n))items
     let hit=0,left=w;for(const[a,b]of KEYS)if(left.includes(a)){add(b,'재료');left=left.replace(a,' ');hit=1}
     if(!hit&&w.length>1&&!UNIT.test(w)&&!/^(g|kg|ml|l)$/i.test(w))add(w.slice(0,14),'기타')}
   return{items:items.slice(0,60),hidden:0}}
-const cam=(t,c='btn')=>LIVE&&!sample?'':`<label class="${c} file">${t}<input type="file" accept="image/*" data-cam="${/^(냉장고|장 본 것) 찍기$/.test(t)?'new':''}"></label>`;
+const cam=(t,c='btn')=>`<label class="${c} file">${/찍기$/.test(t)?ic(I.cam,20):''}${t}<input type="file" accept="image/*" data-cam="${/^(냉장고|장 본 것|영수증) 찍기$/.test(t)?'new':''}"></label>`;
 const shrink=f=>new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onerror=()=>{URL.revokeObjectURL(u);no(new Error('img'))};
   i.onload=()=>{const k=Math.min(1,1500/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);
     c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error('img')),'image/jpeg',.86)};i.src=u});
@@ -706,15 +706,17 @@ function readList(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');const j=JSON.pa
   for(const x of j.items){let n=typeof x?.name==='string'?x.name.trim().slice(0,14):'';if(!n||seen.has(n))continue;seen.add(n);
     items.push({n,k:ING.includes(n)?'재료':x.kind==='반찬'?'반찬':x.kind==='재료'?'재료':'기타',q:x.sure===false})}
   return{items:items.slice(0,45),hidden:Math.max(0,Math.min(99,parseInt(j.hidden)||0))}}
+const myId=()=>{let i='';try{i=localStorage.getItem('eommatto-id')||'';if(!i){i=crypto.randomUUID();localStorage.setItem('eommatto-id',i)}}catch(e){}return i||'00000000-0000-4000-8000-000000000000'};
+async function readLive(blob,signal){const r=await fetch(API+'photo',{method:'POST',headers:{'content-type':'image/jpeg','x-em-id':myId()},body:blob,signal}),j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.message||'');e.say=j.message;throw e}return j}
 async function onPhoto(f){
   if(!shot||shot.eg)undo=null;if(!shot||shot.eg)shot={items:[],url:'',eg:0,hidden:0};
   let blob;try{blob=await shrink(f)}catch(e){return shotErr('사진을 열지 못했어요. 다시 찍어 주세요.')}
   if(shot.url)URL.revokeObjectURL(shot.url);shot.url=URL.createObjectURL(blob);
-  if(!sample)return shotErr(ready?'지금은 사진을 읽을 수 없어요. 재료를 직접 골라 주세요.':'아직 준비 중이에요. 몇 초 뒤에 다시 찍어 주세요.');
-  sheet(top_('재료를 찾고 있어요','사진은 재료를 읽는 데만 쓰고, 이 페이지에 저장하지 않아요.')+`<div class="pic scan"><img src="${shot.url}" alt="방금 찍은 냉장고"></div><div class="acts"><button class="btn w" data-a="close">그만두기</button></div>`);
+  if(!sample&&!LIVE)return shotErr(ready?'지금은 사진을 읽을 수 없어요. 재료를 직접 골라 주세요.':'아직 준비 중이에요. 몇 초 뒤에 다시 찍어 주세요.');
+  sheet(top_('재료를 찾고 있어요','AI가 사진에서 재료만 읽어요. 엄마또?는 사진을 저장하지 않아요.')+`<div class="pic scan"><img src="${shot.url}" alt="방금 찍은 냉장고"></div><div class="acts"><button class="btn w" data-a="close">그만두기</button></div>`);
   ac=new AbortController();const my=ac;
-  try{const r=await sample(PROMPT(),{images:[blob],modelTier:'default',cache:false,signal:my.signal});if(my.signal.aborted)return;ac=null;take(readList(r.text))}
-  catch(e){if(my.signal.aborted)return;ac=null;shotErr(e?.code==='rate_limited'?'지금 사용량이 많아요. 조금 뒤에 다시 찍어 주세요.':e?.code==='not_granted'?'AI 사용을 허용해야 사진을 읽을 수 있어요.':'재료를 읽지 못했어요. 더 밝게, 한 칸씩 가까이 찍어 주세요.')}}
+  try{const r=LIVE?readList(JSON.stringify(await readLive(blob,my.signal))):readList((await sample(PROMPT(),{images:[blob],modelTier:'default',cache:false,signal:my.signal})).text);if(my.signal.aborted)return;ac=null;take(r)}
+  catch(e){if(my.signal.aborted)return;ac=null;shotErr(e?.say?e.say:e?.code==='rate_limited'?'지금 사용량이 많아요. 조금 뒤에 다시 찍어 주세요.':e?.code==='not_granted'?'AI 사용을 허용해야 사진을 읽을 수 있어요.':'재료를 읽지 못했어요. 더 밝게, 한 칸씩 가까이 찍어 주세요.')}}
 function shotErr(m){sheet(top_('다시 해 볼까요?',m)+`<div class="acts"><button class="btn w" data-a="fridge">직접 고르기</button>${cam('다시 찍기')}</div>`)}
 function take(r){const add=r.items.filter(x=>!shot.items.some(y=>y.n===x.n));
   if(!r.items.length&&!shot.items.length)return shotErr('음식이 보이지 않아요. 문을 활짝 열고 다시 찍어 주세요.');
@@ -733,7 +735,7 @@ function shotView(from=1e9){const g=k=>shot.items.map((x,i)=>({...x,i})).filter(
 // ---- 누르기 ----
 const wk=()=>off===0?'이번 주':'다음 주';
 const A={
- buyin(){sheet(top_('장 본 걸로 짜기','산 것을 알려 주시면 그걸로 일주일 식단을 짜요. 상하기 쉬운 것부터 먼저 써요.')+`${cam('장 본 것 찍기')?`<div class="acts">${cam('장 본 것 찍기')}</div><p class="p">식탁에 펼쳐 놓고 찍거나, 영수증을 찍어도 돼요.</p><h4>또는 적거나 말하기</h4>`:'<h4>산 것을 적거나 말해 주세요</h4>'}<textarea id="bt" style="margin-top:0;height:104px" maxlength="600" placeholder="예: 삼겹살 한 근, 두부 2모, 콩나물, 애호박, 고등어, 계란 한 판" aria-label="장 본 목록"></textarea><p class="p">키보드의 마이크를 누르고 말해도 돼요.</p><div class="acts"><button class="btn w" data-a="fridge">눌러서 고르기</button><button class="btn" data-a="bttake">이대로 넣기</button></div>`)},
+ buyin(){sheet(top_('장 본 걸로 짜기','산 것을 알려 주시면 그걸로 일주일 식단을 짜요. 상하기 쉬운 것부터 먼저 써요.')+`<div class="acts">${cam('영수증 찍기')}${cam('장 본 것 찍기')}</div><div class="acts" style="padding-top:8px">${cam('냉장고 찍기','btn w')}</div><p class="p">하루 3장까지 읽어 드려요. 영수증의 카드번호는 가리고 찍어 주세요.</p><h4>또는 적거나 말하기</h4><textarea id="bt" style="margin-top:0;height:104px" maxlength="600" placeholder="예: 삼겹살 한 근, 두부 2모, 콩나물, 애호박, 고등어, 계란 한 판" aria-label="장 본 목록"></textarea><p class="p">키보드의 마이크를 누르고 말해도 돼요.</p><div class="acts"><button class="btn w" data-a="fridge">눌러서 고르기</button><button class="btn" data-a="bttake">이대로 넣기</button></div>`)},
  bttake(){const r=readText($('#bt').value);if(!r.items.length)return toast('산 것을 적어 주세요');undo=null;shot={items:[],url:'',eg:0,hidden:0,txt:1};take(r)},
  gap(){const g=[14,21,28];S.gap=g[(g.indexOf(S.gap)+1)%3];save();draw();toast('다시 짤 때부터 '+({14:'2주',21:'3주',28:'한 달'})[S.gap]+' 안에 먹은 건 미뤄요')},
  am(){const m=S.am.m,mb=(v,t)=>`<button class="chip ${m===v?'on':''}" data-l="${v}" aria-pressed="${m===v}">${t}</button>`;
@@ -811,4 +813,5 @@ document.addEventListener('input',e=>{if(e.target.id==='q')pickView(e.target.val
 document.addEventListener('change',e=>{const t=e.target;if(t.matches&&t.matches('[data-cam]')&&t.files[0]){const f=t.files[0];if(t.dataset.cam==='new'){undo=null;shot=null}t.value='';onPhoto(f)}});
 dlg.addEventListener('close',()=>{if(ac){ac.abort();ac=null}});
 clean();draw();loadMeals();
+if(LIVE&&location.hash==='#phototest')fetch(IMG+'shop.jpg').then(r=>r.blob()).then(onPhoto);
 </script></body></html>
