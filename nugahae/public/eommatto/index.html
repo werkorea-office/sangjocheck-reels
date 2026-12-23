@@ -188,6 +188,8 @@ dialog{border-radius:16px 16px 0 0}dialog::backdrop{background:#1d1a1899}.top h3
 .ce{position:relative}.buy{position:absolute;top:7px;right:5px;margin:0}
 .th span:last-child{display:flex;align-items:center;justify-content:space-between}.th small{font-size:11px;font-weight:500;letter-spacing:-.05em}.th i{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--or);margin-right:3px;vertical-align:middle}
 .tabs{gap:4px;padding:0 18px 9px}.tab{padding:7px 8px;letter-spacing:-.05em}.alt{padding:0 18px}.lunch{margin-left:18px;margin-right:18px;width:calc(100% - 36px)}h4{padding-left:18px}.in h4{padding-left:0}
+.ce.sl{color:var(--sub);font-weight:500;font-size:13px;line-height:1.25;letter-spacing:-.06em}.ce.sl span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.ce.sl small{font-size:11px;font-weight:600;color:var(--txt);margin-right:3px}
+.sf{display:flex;gap:8px;margin-top:14px}.sf input{margin:0!important;flex:1;min-width:0}.sf .btn{flex:0 0 78px;height:50px}
 </style></head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="pl" cx="36%" cy="28%" r="85%"><stop offset="0" stop-color="#fff"/><stop offset=".65" stop-color="#faf7f4"/><stop offset="1" stop-color="#ddd5cc"/></radialGradient><radialGradient id="pt" cx="36%" cy="28%" r="85%"><stop offset="0" stop-color="#6a5c55"/><stop offset="1" stop-color="#332b28"/></radialGradient></defs></svg><div id="app"></div><nav aria-label="주요 메뉴"><div id="nav"></div></nav><dialog id="dlg" aria-label="자세히 보기"><div class="in" id="sheet"></div></dialog><div id="toast" role="status"></div>
 <script>
@@ -430,7 +432,7 @@ const ICON='<svg viewBox="0 0 72 72" width="72" height="72" aria-hidden="true"><
 const LIVE=location.protocol==='https:'&&window.top===window&&!/claude/.test(location.hostname);
 let sample=null;
 const KEY='eommatto1';
-let S={hh:'',ppl:0,spicy:true,school:'',fr:{},side:[],no:[],plan:{},sides:{},buy:{},hist:{},gap:21,am:{m:'mix',i:[]},meals:null};
+let S={hh:'',ppl:0,spicy:true,school:'',fr:{},side:[],no:[],plan:{},sides:{},buy:{},hist:{},gap:21,am:{m:'mix',i:[]},meals:null,kids:[],meal:{}};
 try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o)S={...S,...o};else{const p=JSON.parse(localStorage.getItem('angyeop1')||'null');if(p){S.no=p.no||[];S.school=p.school||'';if(!p.eg){S.fr=p.fr||{};S.side=p.side||[]}}}}catch(e){}
 if(!S.meals)S.meals={w:[0],e:[0]};if(!S.am.m)S.am.m='mix';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -442,9 +444,14 @@ const monday=o=>new Date(d0.getTime()+(o*7-tw)*DAY);
 let off=tw>=6?1:0,view='week',filt='전체',alts=[],quiet=1;
 const wkey=o=>ymd(monday(o)),md=d=>(d.getMonth()+1)+'.'+d.getDate();
 // ---- 식단 짜기 ----
-const sch=()=>S.hh==='kid'||S.hh==='elder'&&S.school;
-const lunch=d=>sch()&&d<5?L[d]:null;
-const lunchTags=d=>(lunch(d)||[]).flatMap(x=>x[1]);
+const sch=()=>S.hh==='kid'||S.hh==='elder'&&(LIVE?S.kids.length:S.school);
+// 급식 이름에서 겹침표 읽기
+const TAGS=[['돼지',/돼지|제육|돈가스|돈까스|돈육|돈갈비|삼겹|보쌈|수육|탕수육|장육|동파육|폭립|목살|두루치기|등갈비|미트볼|떡갈비|함박/],['닭',/닭|치킨|깐풍|유린기|삼계/],['소',/소고기|쇠고기|소불고기|한우|갈비탕|육개장|스테이크|차돌|소보로|떡갈비|함박/],['오리',/오리(?!엔)/],['생선',/고등어|갈치|삼치|가자미|임연수|생선|동태|코다리|조기|꽁치|연어|명태/],['오징어',/오징어|낙지|쭈꾸미|주꾸미/],['새우',/새우/],['바지락',/바지락|조개|홍합/],['어묵',/어묵|오뎅/],['두부',/두부/],['순두부',/순두부/],['된장',/된장|청국장/],['김치찌개',/김치찌개|김치찜/],['김치볶음',/김치볶음(?!밥)/],['콩나물',/콩나물/],['미역',/미역/],['무국',/무국|뭇국/],['계란',/계란|달걀|오믈렛|에그/],['카레',/카레|커리/],['면',/국수|우동|스파게티|파스타|짜장면|쫄면|라면|냉면|짬뽕|잡채|소바/],['파스타',/스파게티|파스타/],['잡채',/잡채/],['떡',/떡국|떡볶이|조랭이|떡볶음/],['만두',/만두|딤섬|짜조/],['묵',/(?<!어)묵(?!은)/],['비빔밥',/비빔밥/],['볶음밥',/볶음밥|나시고랭|필라프/],['덮밥',/덮밥/],['김밥',/김밥|주먹밥/],['간장고기',/불고기|갈비찜|장육|찜닭|장조림/],['고추장볶음',/제육|닭갈비|주물럭|두루치기|닭볶음탕/],['육개장',/육개장/],['곰탕',/곰탕|삼계탕|설렁탕/],['시금치',/시금치/],['감자',/감자/],['애호박',/호박/],['햄',/소시지|햄|비엔나/],['부대찌개',/부대찌개/],['전',/전$|부침/],['튀김',/가스|까스|튀김|강정/],['참치',/참치/],['버섯',/버섯/]];
+const tagOf=n=>TAGS.filter(([,r])=>r.test(n)&&!(r.source.startsWith('소고기')&&/돼지|돈/.test(n))).map(x=>x[0]);
+const lunchBy=(d,o)=>d>4||!sch()?[]:!LIVE?[{n:S.school||'예시 급식',l:L[d]}]:S.kids.map(k=>({n:k.n,l:(((S.meal[k.c]||{})[wkey(o)]||{}).d||{})[d]})).filter(x=>x.l).map(x=>({n:x.n,l:x.l.map(y=>[y,tagOf(y)])}));
+const lunch=(d,o=0)=>{const a=lunchBy(d,o);return a.length?a.flatMap(x=>x.l):null};
+const lunchTop=(d,o)=>{const l=(lunchBy(d,o)[0]||{l:[]}).l,a=l.filter(x=>x[1].length&&!/김치$|깍두기/.test(x[0]));return(a.length?a:l.filter(x=>!/밥$/.test(x[0]))).slice(0,2).map(x=>x[0].replace(/\(.*?\)/g,'')).join(', ')};
+const lunchTags=(d,o)=>(lunch(d,o)||[]).flatMap(x=>x[1]);
 const rec=x=>typeof x==='number'?x>=1000?BF[x-1000]:R[x]:null;
 const SOUPAM=/^(콩나물국|북엇국|소고기 무국|소고기 미역국|닭죽|계란찜|배추 된장국|바지락 된장국|떡국)$/;
 const AM=()=>[...BF,...MAIN.filter(r=>SOUPAM.test(r.n))];
@@ -479,7 +486,7 @@ function score(r,o,ix,plan,hist,rnd){
     if(a.p===r.p)s-=g===1?(same?12:8):same?(g===2?6:3):1.5;
     if(a.k===r.k&&same)s-=g===1?1.5:.6;
     if(a.hot&&r.hot)s-=g===1?6:1.5}
-  if(!m&&r.tags.some(t=>lunchTags(d).includes(t)))s-=40;
+  if(!m&&r.tags.some(t=>lunchTags(d,o).includes(t)))s-=40;
   if(!m&&r.t>30)s-=d<5?14:-1.5;
   s+=have.length*.8-(big?ms*7:0);
   if(big&&!ms)s+=5;
@@ -526,28 +533,28 @@ function shop(o){const p=week(o),m={};
 const amt=(x,n)=>{const a=AMT[x];if(!a)return'';let v=a[0]*S.ppl*n;v=a[1]==='g'?Math.ceil(v/50)*50:Math.ceil(v-.05);return v>=1000&&a[1]==='g'?(v/1000).toFixed(1).replace('.0','')+'kg':v+a[1]};
 // ---- 화면 ----
 const head=`<h1 class="logo" aria-label="엄마또?">엄마${LOGO}</h1>`;
-const bar=()=>`<header>${head}<button class="who" data-a="who">${esc(sch()&&S.school?S.school:HH[S.hh].t)}</button><button class="ib" data-a="share" aria-label="공유하기">${ic(I.share,24)}</button></header>`;
+const bar=()=>`<header>${head}<button class="who" data-a="who">${esc(sch()&&(LIVE?S.kids.length:S.school)?LIVE?S.kids[0].n+(S.kids.length>1?` 외 ${S.kids.length-1}`:''):S.school:HH[S.hh].t)}</button><button class="ib" data-a="share" aria-label="공유하기">${ic(I.share,24)}</button></header>`;
 const weeksAgo=g=>g>=28?'한 달 만에':g>=14?Math.floor(g/7)+'주 만에':g+'일 만에';
-function vWeek(){const p=week(off),m=monday(off),from=off===0?tw:off<0?7:0,k=off===0?'이번 주':off===1?'다음 주':'지난주',us=mealsUsed(),td=off<0?[]:todo(off);
+function vWeek(){const p=week(off),m=monday(off),from=off===0?tw:off<0?7:0,k=off===0?'이번 주':off===1?'다음 주':'지난주',hasL=[0,1,2,3,4].some(d=>lunchBy(d,off).length),us=ORD.filter(q=>mealsUsed().includes(q)||q===1&&hasL&&mealsUsed().length),td=off<0?[]:todo(off);
   const s=sidesOf(off).map((i,q)=>[q?3:0,R[i].n]).filter(x=>off<0||off>0||x[0]>=tw),ok=td.filter(x=>rec(p[x])&&!miss(rec(p[x])).length).length;
   const sub=off<0?'이렇게 드셨어요':stock()>=5?`있는 걸로 ${ok}끼 돼요`:td.length?`${td.length}끼를 정했어요`:'함께 먹는 끼니가 없어요';
-  const rows=[0,1,2,3,4,5,6].filter(d=>us.some(q=>off<0||d<from?p[d+7*q]!==null:isOn(q,d)));
+  const rows=[0,1,2,3,4,5,6].filter(d=>mealsUsed().some(q=>off<0||d<from?p[d+7*q]!==null:isOn(q,d)));
   const dd=d=>`<span class="dd">${DN[d]}<small>${new Date(m.getTime()+d*DAY).getDate()}</small></span>`,cls=d=>`${off===0&&d===tw?'now':''} ${d<from?'past':''} ${d===5?'sat':d===6?'sun':''}`;
   let body;
   if(!us.length)body='';else if(us.length===1){const q=us[0];body=rows.map(d=>{const x=p[d+7*q],r=rec(x),past=d<from,g=r&&!past&&q<2?since(off,d+7*q,r.i):0;
     return`<div class="day ${cls(d)}"><button class="go ${quiet?'':'pop'}" style="animation-delay:${d*55}ms" data-d="${d+7*q}">${dd(d)}${art(r,42)}<span class="nm"><b>${esc(nameOf(x))}</b><span>${r?past?'지난 식사':`${r.t}분, ${stat(r)}${g?`, ${weeksAgo(g)}`:''}`:x&&x.c?'직접 적은 메뉴':'이날은 장보기에서 빠져요'}</span></span></button>${past?'':`<button class="sw" data-s="${d+7*q}" aria-label="${DN[d]}요일 다른 메뉴로">${ic(I.swap,21)}</button>`}</div>`}).join('')}
-  else body=`<div class="th" style="--c:${us.length}"><span></span>${us.map((q,z)=>`<span>${MN[q]}${z===us.length-1&&td.some(x=>rec(p[x])&&miss(rec(p[x])).length)?'<small><i></i>살 것 있음</small>':''}</span>`).join('')}</div>`+rows.map(d=>`<div class="day tr ${cls(d)}" style="--c:${us.length}">${dd(d)}${us.map((q,z)=>{const x=p[d+7*q],r=rec(x),past=d<from;if(!isOn(q,d)&&!past||past&&x===null)return'<span class="ce no">따로</span>';
-    return`<button class="ce ${quiet?'':'pop'}" style="animation-delay:${d*45+z*30}ms" data-d="${d+7*q}">${us.length===2?art(r,34):''}<span>${esc(x&&x.off?'외식':nameOf(x))}${r&&!past&&miss(r).length?'<i class="buy" title="장볼 것 있음"></i>':''}</span></button>`}).join('')}</div>`).join('');
+  else body=`<div class="th" style="--c:${us.length}"><span></span>${us.map((q,z)=>`<span>${MN[q]}${z===us.length-1&&td.some(x=>rec(p[x])&&miss(rec(p[x])).length)?'<small><i></i>살 것 있음</small>':''}</span>`).join('')}</div>`+rows.map(d=>`<div class="day tr ${cls(d)}" style="--c:${us.length}">${dd(d)}${us.map((q,z)=>{const x=p[d+7*q],r=rec(x),past=d<from;if(q===1&&(!isOn(1,d)||past&&x===null)&&lunchBy(d,off).length)return`<button class="ce sl" data-u="${d}"><span><small>급식</small>${esc(lunchTop(d,off))}</span></button>`;if(!isOn(q,d)&&!past||past&&x===null)return'<span class="ce no">따로</span>';
+    return`<button class="ce ${quiet?'':'pop'}" style="animation-delay:${d*45+z*30}ms" data-d="${d+7*q}">${us.length===2&&!hasL?art(r,34):''}<span>${esc(x&&x.off?'외식':nameOf(x))}${r&&!past&&miss(r).length?'<i class="buy" title="장볼 것 있음"></i>':''}</span></button>`}).join('')}</div>`).join('');
   return bar()+`<div class="hero"><h2>${k} 식단,<br>${sub}</h2><div class="wk"><button data-w="-1" aria-label="앞 주" ${off<=-1||off===0&&!S.plan[wkey(-1)]?'disabled':''}>${ic(I.l,18)}</button><span>${md(m)} - ${md(new Date(m.getTime()+6*DAY))}</span><button data-w="1" aria-label="다음 주" ${off>=1?'disabled':''}>${ic(I.r,18)}</button></div></div>
 <div class="sheet"><div class="days ${us.length>1?'tb':''}">${body||'<div class="empty"><b>고른 끼니가 없어요</b>아래에서 함께 드시는 끼니를 골라 주세요.</div>'}</div>
-<div class="duo"><button data-a="meals"><b>끼니</b><span>${mealSum()}</span></button><button data-a="sides"><b>밑반찬</b><span>${s.map(x=>x[1]).join(', ')||'보기'}</span></button></div>
+<div class="duo">${LIVE&&S.hh==='kid'&&!S.kids.length?'<button data-a="school"><b>아이 학교</b><span>골라서 급식 보기</span></button>':`<button data-a="meals"><b>끼니</b><span>${mealSum()}</span></button>`}<button data-a="sides"><b>밑반찬</b><span>${s.map(x=>x[1]).join(', ')||'보기'}</span></button></div>
 <div class="acts"><button class="btn w sq" data-a="again" aria-label="다시 짜기">${ic(I.re,21)}</button><button class="btn" data-a="buyin">${ic(I.cart,20)}장 본 걸로 짜기</button><button class="btn w sq" data-a="sendweek" aria-label="식구에게 보내기">${ic(I.chat,21)}</button></div></div>`}
 let meal=-1;
 function vDay(){const p=week(0),us=ORD.filter(q=>isOn(q,tw));if(meal<0||!us.includes(meal)){const h=new Date().getHours();meal=us.find(q=>q===2&&h<10||q===1&&h<14||q===0)??us[us.length-1]??0;alts=[]}
-  const ix=tw+7*meal,x=p[ix],r=rec(x),l=meal===0?lunch(tw):null;
+  const ix=tw+7*meal,x=p[ix],r=rec(x),l=meal===0?lunch(tw):null,ask=LIVE&&S.hh==='kid'&&!S.kids.length;
   if(!alts.length)mkAlts();
   return bar()+(us.length>1?`<div class="seg">${us.map(q=>`<button data-q="${q}" class="${q===meal?'on':''}" aria-pressed="${q===meal}">${MN[q]}</button>`).join('')}</div>`:'')+`<button class="big" ${us.length?`data-d="${ix}" data-o="0"`:'data-a="meals"'}><span class="art">${art(r,220)}</span><b>${esc(nameOf(x))}</b><span>${r?`${r.t}분, ${stat(r)}`:us.length?'오늘은 요리 쉬는 날이에요':'눌러서 함께 드시는 끼니를 골라 주세요'}</span></button>
-<div class="sheet fit">${l?`<button class="lunch" data-a="lunch"><b>${DN[tw]}요일 급식 예시</b><span>${l.map(y=>y[0]).join(', ')}</span></button>`:''}
+<div class="sheet fit">${l?`<button class="lunch" data-a="lunch"><b>${LIVE?'오늘 급식':DN[tw]+'요일 급식 예시'}</b><span>${esc(l.map(y=>y[0]).join(', '))}</span></button>`:ask?'<button class="lunch" data-a="school"><b>아이 학교 고르기</b><span>급식표가 자동으로 떠요</span></button>':''}
 <h4>이건 어떠세요</h4>${meal===2?'':`<div class="tabs">${['전체','있는 걸로','15분','국물','한그릇','안 맵게'].map(f=>`<button class="tab ${f===filt?'on':''}" data-f="${f}" aria-pressed="${f===filt}">${f}</button>`).join('')}</div>`}
 <div class="alt">${alts.map(i=>`<button data-p="${i}">${art(rec(i),58)}<span>${rec(i).n}</span><small>${rec(i).t}분</small></button>`).join('')||'<p class="p" style="grid-column:1/4;text-align:center;padding:26px 0">조건에 맞는 메뉴가 없어요</p>'}</div>
 <div class="acts"><button class="btn w s" data-a="more">${ic(I.re,18)}더 보기</button><button class="btn" data-a="ask">${ic(I.chat,20)}가족한테 골라달라기</button></div></div>`}
@@ -564,7 +571,7 @@ function vHome(){const n=Object.keys(S.fr).length+S.side.length,row=(a,i,t,v)=>`
   return bar()+`<div class="hero"><h2>우리 집 상차림</h2></div>
 <div class="sheet"><div class="scroll" style="display:flex;flex-direction:column">${row('who','ppl','누구랑 드세요',HH[S.hh].t)}
 <div class="set">${ic(I.bowl,24)}<b>몇 명이 드세요</b><div class="step"><button data-n="-1" aria-label="줄이기">-</button><b>${S.ppl}명</b><button data-n="1" aria-label="늘리기">+</button></div></div>
-${S.hh==='kid'||S.hh==='elder'?row('school','sch','아이 학교',S.school||(S.hh==='kid'?'정하기':'있으면 정하기')):''}${row('meals','sun','함께 먹는 끼니',mealSum())}${mealsUsed().includes(2)?row('am','bowl','아침 메뉴',S.am.i.length?S.am.m==='one'?BF[S.am.i[0]].n:S.am.i.length+'가지 돌아가며':'알아서 골라 주기'):''}${row('gap','cal','같은 음식은',({14:'2주',21:'3주',28:'한 달'})[S.gap]+' 뒤에')}${row('fridge','fr','우리 집 냉장고',n?n+'가지':'비어 있어요')}${row('nofood','no','안 먹는 재료',S.no.length?S.no.join(', '):'없어요')}
+${S.hh==='kid'||S.hh==='elder'?row('school','sch','아이 학교',(LIVE?S.kids.map(k=>k.n).join(', '):S.school)||(S.hh==='kid'?'정하기':'있으면 정하기')):''}${row('meals','sun','함께 먹는 끼니',mealSum())}${mealsUsed().includes(2)?row('am','bowl','아침 메뉴',S.am.i.length?S.am.m==='one'?BF[S.am.i[0]].n:S.am.i.length+'가지 돌아가며':'알아서 골라 주기'):''}${row('gap','cal','같은 음식은',({14:'2주',21:'3주',28:'한 달'})[S.gap]+' 뒤에')}${row('fridge','fr','우리 집 냉장고',n?n+'가지':'비어 있어요')}${row('nofood','no','안 먹는 재료',S.no.length?S.no.join(', '):'없어요')}
 <button class="set" data-a="spicy" role="switch" aria-checked="${S.spicy}">${ic(I.fire,24)}<b>매운 음식도 좋아요</b><i class="sws"></i></button>
 ${STAND?'':row('install','down','바탕화면에 추가','한 번에 열기')}${row('share','share','친구에게 알려주기','카톡으로')}</div></div>`}
 const COVER=`<svg viewBox="0 0 320 320" aria-hidden="true"><defs><radialGradient id="c1" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#f6f2ed"/><stop offset="1" stop-color="#d9d0c7"/></radialGradient><radialGradient id="c2" cx="62%" cy="70%" r="75%"><stop offset="0" stop-color="#fdfbf8"/><stop offset=".7" stop-color="#efe9e2"/><stop offset="1" stop-color="#d3c9bf"/></radialGradient><linearGradient id="c3" x1="0" x2="1"><stop offset="0" stop-color="#f3e2b8"/><stop offset=".45" stop-color="#c9a45c"/><stop offset="1" stop-color="#8d6a2c"/></linearGradient><filter id="c4" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="11"/></filter><filter id="c5" x="-300%" width="700%"><feGaussianBlur stdDeviation="3"/></filter></defs>
@@ -586,6 +593,7 @@ const dlg=$('#dlg');
 function sheet(h,keep){const y=dlg.scrollTop;$('#sheet').innerHTML=h;if(!dlg.open)dlg.showModal();dlg.scrollTop=keep?y:0}
 const top_=(t,p)=>`<div class="top"><h3>${t}</h3><button class="x" data-a="close">닫기</button></div>${p?`<p class="p">${p}</p>`:''}`;
 let cur={o:0,d:0};
+function showLunch(d,o){const a=lunchBy(d,o);sheet(top_(`${DN[d]}요일 급식`,LIVE?'학교가 교육부에 올린 급식표예요.':'예시 급식이에요. 정식 주소에서 아이 학교를 고르면 진짜 급식이 떠요.')+(a.map(k=>`<h4>${esc(k.n)}</h4><div class="wrap">${k.l.map(x=>`<span class="chip ${x[1].length?'on':''}">${esc(x[0])}</span>`).join('')}</div>`).join('')||'<p class="p">이날은 올라온 급식이 없어요.</p>')+`<p class="p" style="margin-top:12px">검은 칸의 메뉴와 겹치는 저녁은 빼고 골랐어요. 학교 사정으로 실제 급식은 다를 수 있어요. 알레르기는 학교 급식표에서 꼭 확인하세요.</p><div class="acts"><button class="btn w" data-a="school">아이 학교</button><button class="btn" data-a="close">알겠어요</button></div>`)}
 function dayView(ix,o=off){const d=ix%7,m=ix/7|0;cur={o,d:ix};const x=week(o)[ix],r=rec(x),past=o<0||o===0&&d<tw,nm=`${DN[d]}요일 ${MN[m]}`;
   const opt=past?'':`<h4>${nm} 바꾸기</h4><div class="opt" style="margin-top:0"><button data-a="dswap">${ic(I.swap)}다른 메뉴</button><button data-a="dpick">${ic(I.pen)}직접 고르기</button><button data-a="doff">${ic(I.out)}외식, 쉬기</button></div>
   <h4>다른 요일 ${MN[m]}과 맞바꾸기</h4><div class="wrap">${DN.map((n,e)=>e===d||o===0&&e<tw||!isOn(m,e)?'':`<button class="chip" data-m="${e+7*m}">${n}</button>`).join('')||'<p class="p">바꿀 요일이 없어요</p>'}</div>${m===2?'<div class="acts"><button class="btn w" data-a="am">아침 메뉴 골라 두기</button></div>':''}`;
@@ -607,6 +615,7 @@ function fridge(keep){sheet(top_('우리 집 냉장고','한 번 누르면 있�
 function nofood(keep){sheet(top_('안 먹는 재료','누르면 식단에서 빠져요. 알레르기 확인용은 아니에요. 알레르기가 있으면 재료 표시를 꼭 직접 확인하세요.')+Object.entries(GROUP).filter(([g])=>g!=='아침거리').map(([g,a])=>`<h4>${g}</h4><div class="wrap">${a.map(x=>`<button class="chip ${S.no.includes(x)?'no':''}" data-z="${x}" aria-pressed="${S.no.includes(x)}">${x}</button>`).join('')}</div>`).join('')+'<div class="acts"><button class="btn" data-a="close">다 골랐어요</button></div>',keep)}
 let tt;function toast(m){const t=$('#toast');(dlg.open?dlg:document.body).appendChild(t);t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2000)}
 // ---- 공유, 바로가기 ----
+const API=LIVE?location.pathname.replace(/\/eommatto.*$/,'')+'/api/eommatto/':'';
 const HOME=location.origin+(location.pathname.match(/^.*\/eommatto(?=\/|$)/)||['/'])[0];
 const UA=navigator.userAgent;let inst=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e});
@@ -620,6 +629,28 @@ async function install(){
   if(LIVE&&/KAKAOTALK/i.test(UA)){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(HOME);return}
   const and=/Android/.test(UA),st=(i,t)=>`<div class="stp"><i>${ic(I[i],23)}</i><span>${t}</span></div>`;
   sheet(top_('바탕화면에 엄마또? 놓기')+`<div class="appi"><span>${ICON}</span><p>이 아이콘이 생겨요.<br>다음부터 한 번만 누르면 열려요.</p></div><div style="margin-top:10px">${and?st('down','인터넷 메뉴에서 ‘홈 화면에 추가’를 눌러요'):st('share','화면의 공유 버튼을 눌러요')+st('plus','‘홈 화면에 추가’를 눌러요')}</div>${LIVE?'':'<div class="tip"><b>우리 주소가 생기면 작동해요</b>안드로이드는 버튼 한 번에 설치 창이 바로 떠요.</div>'}<div class="acts"><button class="btn" data-a="close">알겠어요</button></div>`)}
+// ---- 진짜 급식 ----
+async function getJSON(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);try{const r=await fetch(API+u,{signal:c.signal}),j=await r.json();if(!r.ok)throw new Error(j.message||'불러오지 못했어요');return j}finally{clearTimeout(t)}}
+async function loadMeals(force){if(!LIVE||!sch()||!S.kids.length)return;let got=0,bad=0;const now=Date.now();
+  await Promise.all(S.kids.flatMap(k=>[0,1].map(async o=>{const w=wkey(o),b=S.meal[k.c]||(S.meal[k.c]={});if(!force&&b[w]&&now-b[w].t<6*36e5)return;
+    try{const j=await getJSON(`meals?o=${k.o}&c=${k.c}&from=${w.replace(/-/g,'')}`),d={};for(let q=0;q<5;q++){const l=j.days[dateOf(o,q).replace(/-/g,'')];if(l&&l.length)d[q]=l}
+      const was=JSON.stringify((b[w]||{}).d);b[w]={t:now,d};if(JSON.stringify(d)!==was)got=1}catch(e){bad=1}})));
+  for(const c in S.meal)for(const w in S.meal[c])if(![-1,0,1].map(wkey).includes(w))delete S.meal[c][w];
+  if(got){let n=0;[0,1].forEach(o=>{const p=S.plan[wkey(o)];if(!p)return;const ds=todo(o).filter(x=>x<7&&rec(p[x])&&rec(p[x]).tags.some(t=>lunchTags(x,o).includes(t)));if(ds.length){n+=ds.length;fill(o,ds)}});alts=[];save();draw();toast(n?`급식과 겹치는 저녁 ${n}끼를 바꿨어요`:'급식표를 가져왔어요')}
+  else if(bad)toast('급식표를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요')}
+const REG=[['B10','서울'],['J10','경기'],['E10','인천'],['I10','세종'],['G10','대전'],['M10','충북'],['N10','충남'],['K10','강원'],['D10','대구'],['R10','경북'],['C10','부산'],['H10','울산'],['S10','경남'],['F10','광주'],['Q10','전남'],['P10','전북'],['T10','제주']];
+let sq={q:'',r:''},sr=null;
+function schoolView(){sheet(top_('아이 학교',S.kids.length?'급식표를 자동으로 가져와 저녁과 안 겹치게 골라요.':'학교를 한 번만 고르면 급식표가 자동으로 떠요. 초중고 모두 돼요.')+
+  (S.kids.length?`<div style="margin-top:8px">${S.kids.map((k,i)=>`<div class="li" style="min-height:56px"><div>${esc(k.n)}<br><small>${esc(k.a||'')}</small></div><span><button class="chip" data-kx="${i}">빼기</button></span></div>`).join('')}</div>`:'')+
+  (S.kids.length<3?`<form id="sf" class="sf"><input type="text" id="sc" maxlength="20" placeholder="${S.kids.length?'다른 아이 학교 추가':'예: 연수초'}" aria-label="학교 이름" value="${esc(sq.q)}" enterkeyhint="search" autocomplete="off"><button class="btn">찾기</button></form><div id="sl"></div>`:'')+
+  `<div class="acts"><button class="btn ${S.kids.length?'':'w'}" data-a="close">${S.kids.length?'다 골랐어요':'나중에 할게요'}</button></div>`,1);schoolList()}
+function schoolList(){const b=$('#sl');if(!b)return;if(!sr){b.innerHTML='';return}
+  if(sr.wait){b.innerHTML='<p class="p">찾고 있어요</p>';return}if(sr.err){b.innerHTML=`<p class="p">${esc(sr.err)}</p>`;return}
+  b.innerHTML=(sr.total>sr.list.length||sq.r?`<p class="p">${sr.total>sr.list.length?`${sr.total}곳이 나왔어요. 지역을 고르거나 이름을 더 적어 주세요.`:'지역'}</p><div class="wrap" style="margin-top:8px">${REG.map(([c,n])=>`<button class="chip ${sq.r===c?'on':''}" data-kr="${c}" style="padding:8px 11px;font-size:14px">${n}</button>`).join('')}</div>`:'')+
+  (sr.list.map((k,i)=>`<button class="li" style="min-height:56px" data-ka="${i}"><div>${esc(k.n)}<br><small>${esc(k.a)}</small></div><span>${ic(I.r,18)}</span></button>`).join('')||'<p class="p">그 이름의 학교를 찾지 못했어요. 예를 들어 ‘연수초’처럼 적어 보세요.</p>')}
+async function findSchool(){const q=sq.q.replace(/\s/g,'');if(q.length<2)return toast('학교 이름을 두 글자 이상 적어 주세요');const key=q+sq.r;sr={wait:1};schoolList();
+  try{const j=await getJSON(`schools?q=${encodeURIComponent(q)}${sq.r?'&r='+sq.r:''}`);if(key!==sq.q.replace(/\s/g,'')+sq.r)return;sr=j}catch(e){sr={err:e.name==='AbortError'?'시간이 너무 걸려요. 다시 눌러 주세요.':e.message}}schoolList()}
+document.addEventListener('submit',e=>{if(e.target.id!=='sf')return;e.preventDefault();sq={q:$('#sc').value.trim(),r:''};document.activeElement.blur();findSchool()});
 // ---- 냉장고 촬영 ----
 let ready=false,shot=null,ac=null,undo=null;
 (async()=>{try{const s=window.claude&&window.claude.use?await window.claude.use('sample'):null;if(s&&(await s.limits()).images)sample=s}catch(e){}ready=true})();
@@ -684,9 +715,9 @@ const A={
   sheet(top_('아침 메뉴','늘 드시는 게 있으면 하나만, 아니면 여러 개를 골라 두세요. 안 고르면 국과 죽까지 섞어 알아서 정해요.')+`<div class="wrap" style="margin-top:14px">${mb('one','매일 똑같이')}${mb('mix','날마다 다르게')}</div><div style="margin-top:10px">${BF.map((r,i)=>{const on=S.am.i.includes(i);return`<button class="li" data-j="${i}" aria-pressed="${on}">${art(r,50)}<div>${r.n}<br><small>${r.t}분, ${r.need.join(', ')}</small></div><span>${on?`<i class="ck">${ic(I.ok,18)}</i>`:''}</span></button>`}).join('')}</div><p class="p">드시는 약이나 지병이 있으면 맞는 음식인지 의사에게 확인하세요.</p><div class="acts"><button class="btn" data-a="close">다 골랐어요</button></div>`,1)},
  close:()=>dlg.close(),fridge:()=>fridge(),nofood:()=>nofood(),install,
  who(){sheet(top_('누구랑 드세요?','바꾸면 남은 날 식단을 새로 짜요.')+`<div style="margin-top:8px">${Object.entries(HH).map(([h,v])=>`<button class="li" style="min-height:62px" data-h="${h}"><div>${v.t}<br><small>${v.s}</small></div><span>${S.hh===h?`<i class="ck">${ic(I.ok,18)}</i>`:''}</span></button>`).join('')}</div>${S.hh==='kid'||S.hh==='elder'?'<div class="acts"><button class="btn w" data-a="school">아이 학교 정하기</button></div>':''}`)},
- school(){sheet(top_('아이 학교','한 번만 적어 두세요. 우리 주소로 열면 그 학교의 진짜 급식이 자동으로 떠요. 지금은 예시 급식이에요.')+`<input type="text" id="sc" maxlength="20" placeholder="예: 연수초등학교" aria-label="학교 이름" value="${esc(S.school)}"><div class="acts"><button class="btn" data-a="scok">저장</button></div>`)},
+ school(){if(LIVE){sr=null;sq={q:'',r:''};return schoolView()}sheet(top_('아이 학교','한 번만 적어 두세요. 우리 주소로 열면 그 학교의 진짜 급식이 자동으로 떠요. 지금은 예시 급식이에요.')+`<input type="text" id="sc" maxlength="20" placeholder="예: 연수초등학교" aria-label="학교 이름" value="${esc(S.school)}"><div class="acts"><button class="btn" data-a="scok">저장</button></div>`)},
  scok(){S.school=$('#sc').value.trim();alts=[];save();dlg.close();draw()},
- lunch(){const l=lunch(tw);sheet(top_(`${DN[tw]}요일 급식`,'예시 급식이에요. 우리 주소로 열면 아이 학교의 진짜 급식이 떠요.')+`<div class="wrap" style="margin-top:14px">${l.map(x=>`<span class="chip ${x[1].length?'on':''}">${x[0]}</span>`).join('')}</div><p class="p">검은 칸의 메뉴와 겹치는 저녁은 빼고 골랐어요.</p><div class="acts"><button class="btn w" data-a="school">아이 학교 정하기</button></div>`)},
+ lunch(){showLunch(tw,0)},
  spicy(){S.spicy=!S.spicy;alts=[];save();draw();toast(S.spicy?'매운 메뉴도 넣을게요':'매운 메뉴는 뺐어요')},
  again(){if(off<0)off=0;const p=week(off),ds=todo(off).filter(d=>rec(p[d]));if(!ds.length)return toast('바꿀 끼니가 없어요');fill(off,ds);delete S.sides[wkey(off)];alts=[];quiet=0;draw();
   const q=S.plan[wkey(off)],us=new Set(todo(off).flatMap(x=>rec(q[x])?[...rec(q[x]).need,...rec(q[x]).opt]:[]).concat(sidesOf(off).flatMap(i=>R[i].need))),un=stock()>=5?Object.keys(S.fr).filter(x=>FRESH[x]&&!us.has(x)):[];
@@ -699,7 +730,7 @@ const A={
  doff(){week(cur.o)[cur.d]={off:1};done()},
  more(){mkAlts();draw()},
  unpick(){pick='';draw()},
- start(){S.hh=pick;S.ppl=HH[pick].p;pick='';save();quiet=0;view='week';draw()},
+ start(){S.hh=pick;S.ppl=HH[pick].p;pick='';save();quiet=0;view='week';draw();if(LIVE&&S.hh==='kid'&&!S.kids.length)setTimeout(A.school,900);else loadMeals()},
  meals(){sheet(top_('함께 먹는 끼니','고른 끼니만 식단표와 장보기에 나와요.')+`<div style="margin-top:14px">${mealBtns('w',S.meals.w)}${mealBtns('e',S.meals.e)}</div><div class="acts"><button class="btn" data-a="close">다 골랐어요</button></div>`,1)},
  ask(){if(!alts.length)return;const p=week(0)[tw+7*meal];send(`오늘 ${MN[meal]} 골라줘!\n\n${[rec(p)?p:null,...alts].filter(x=>x!==null).map((x,i)=>`${i+1}. ${rec(x).n}`).join('\n')}\n\n번호만 답장해 줘`)},
  sendweek(){if(off<0)off=0;const p=week(off),m=monday(off),us=mealsUsed(),td=todo(off);if(!td.length)return toast('함께 먹는 끼니를 먼저 골라 주세요');
@@ -717,7 +748,11 @@ function done(){alts=[];save();dlg.close();draw();toast(`${DN[cur.d%7]}요일 ${
 document.addEventListener('click',e=>{
   if(e.target===dlg)return dlg.close();
   const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
-  if(d.a)A[d.a]();
+  if(d.ka){const k=sr.list[+d.ka];if(!S.kids.some(x=>x.c===k.c))S.kids.push(k);sr=null;sq={q:'',r:''};save();draw();schoolView();loadMeals()}
+  else if(d.kx){const k=S.kids.splice(+d.kx,1)[0];delete S.meal[k.c];alts=[];save();draw();schoolView()}
+  else if(d.kr){sq.r=sq.r===d.kr?'':d.kr;findSchool()}
+  else if(d.u)showLunch(+d.u,off);
+  else if(d.a)A[d.a]();
   else if(d.v){view=d.v;if(view==='shop'&&off<0)off=0;draw()}
   else if(d.w){off+=+d.w;draw()}
   else if(d.d)dayView(+d.d,d.o?+d.o:off);
@@ -727,7 +762,7 @@ document.addEventListener('click',e=>{
   else if(d.b){const k=wkey(off);S.buy[k]=S.buy[k]||{};S.buy[k][d.b]=!S.buy[k][d.b];const y=$('.scroll').scrollTop;save();draw();$('.scroll').scrollTop=y}
   else if(d.n){S.ppl=Math.min(9,Math.max(1,S.ppl+ +d.n));save();draw()}
   else if(d.h){if(!S.hh){pick=d.h;S.meals=JSON.parse(JSON.stringify(DEF[d.h]));return draw()}
-    if(S.hh!==d.h){S.hh=d.h;S.ppl=HH[d.h].p;S.meals=JSON.parse(JSON.stringify(DEF[d.h]));[0,1].forEach(o=>{if(S.plan[wkey(o)])fill(o,todo(o).filter(x=>{const v=S.plan[wkey(o)][x];return v===null||rec(v)}))});alts=[];meal=-1;save();quiet=0;draw();return A.meals()}dlg.close()}
+    if(S.hh!==d.h){S.hh=d.h;S.ppl=HH[d.h].p;S.meals=JSON.parse(JSON.stringify(DEF[d.h]));[0,1].forEach(o=>{if(S.plan[wkey(o)])fill(o,todo(o).filter(x=>{const v=S.plan[wkey(o)][x];return v===null||rec(v)}))});alts=[];meal=-1;save();quiet=0;draw();loadMeals();return A.meals()}dlg.close()}
   else if(d.g){const a=S.meals[d.g[0]],q=+d.g[1];S.meals[d.g[0]]=a.includes(q)?a.filter(x=>x!==q):a.concat(q);alts=[];meal=-1;if(!S.hh)return draw();save();draw();A.meals()}
   else if(d.q){meal=+d.q;alts=[];seen=[];draw()}
   else if(d.m){const p=week(cur.o),t=p[cur.d];p[cur.d]=p[+d.m];p[+d.m]=t;alts=[];save();dlg.close();draw();toast(`${DN[cur.d%7]}요일과 ${DN[+d.m%7]}요일을 바꿨어요`)}
@@ -743,5 +778,5 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{if(e.target.id==='q')pickView(e.target.value)});
 document.addEventListener('change',e=>{const t=e.target;if(t.matches&&t.matches('[data-cam]')&&t.files[0]){const f=t.files[0];if(t.dataset.cam==='new'){undo=null;shot=null}t.value='';onPhoto(f)}});
 dlg.addEventListener('close',()=>{if(ac){ac.abort();ac=null}});
-clean();draw();
+clean();draw();loadMeals();
 </script></body></html>
