@@ -398,6 +398,15 @@ nav div{grid-template-columns:repeat(3,1fr);padding:0 14px}
 .wa .btn{white-space:nowrap}.wa .btn.w{padding:0 11px;font-size:14px;gap:5px}.wa .btn:not(.w) svg{margin-left:-2px}
 .rc{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.rc button{background:var(--soft);border-radius:13px;padding:12px 6px;text-align:center;min-width:0}.rc b{display:block;font-size:15px;line-height:1.25;letter-spacing:-.04em;min-height:2.5em;display:grid;place-items:center}.rc small{display:block;font-size:12px;color:var(--sub);line-height:1.35;margin-top:3px}.rc small.g{color:var(--br);font-weight:700;background:var(--ye);border-radius:6px;padding:2px 0}
 .sheet .scroll .sh4{padding-left:0;padding-right:0}.sheet .scroll .sh4.hm4{padding-left:18px;padding-right:18px}.sheet .scroll .sh4:first-child{margin-top:6px}
+
+/* 우리 집 재료: 보관하는 칸대로 */
+.fgs{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:16px 0 0;position:sticky;top:0;background:#fff;padding:6px 0;z-index:2}
+.fgs button{background:var(--soft);border-radius:12px;height:62px;padding:0 2px;font-size:14px;font-weight:700;letter-spacing:-.05em;line-height:1.15;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;word-break:keep-all}
+.fgs b{font-size:13px;font-weight:400;color:var(--sub)}.fgs [aria-selected=true]{background:var(--br);color:#fff}.fgs [aria-selected=true] b{color:var(--ye);font-weight:700}
+.fbox{min-height:210px}.fq{min-height:58px}.fq>div:first-child{min-width:0}.fq>div>b{display:block;font-size:16.5px;line-height:1.3}.fq small{font-size:13px;color:var(--sub)}.fq small.mo{color:#c0341d;font-weight:700}
+.em0{text-align:center;padding:22px 0 8px}.chip.need{background:var(--ye);box-shadow:none;color:var(--br);font-weight:700}
+.gp{display:flex;align-items:center;gap:5px}.gp em{font-style:normal;color:var(--sub);font-weight:400}
+.fbox{min-height:248px}
 </style></head>
 <body><div id="app"></div><nav aria-label="주요 메뉴"><div id="nav"></div></nav><dialog id="dlg" aria-label="자세히 보기"><div class="in" id="sheet"></div></dialog><div id="toast" role="status"></div>
 <script>
@@ -532,7 +541,9 @@ const L=[
 [['잔치국수',['면'],['국수','애호박']],['꼬마 주먹밥',[],['김']],['닭강정',['닭'],['닭고기']],['단무지',[],[]],['요구르트',[],[]]],
 [['비빔밥',['비빔밥'],['당근','애호박']],['어묵국',['어묵'],['어묵','무']],['떡갈비',['소','돼지'],['소고기','돼지고기']],['오이무침',['오이무침'],['오이']],['바나나',[],[]]]];
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const GROUP={'고기, 생선':['돼지고기','소고기','닭고기','오리고기','고등어','갈치','동태','오징어','새우','바지락','북어','멸치','연어'],'채소':['양파','대파','감자','당근','무','배추','양배추','애호박','오이','버섯','콩나물','시금치','부추','상추','깻잎','브로콜리','가지','고추','단호박','아보카도','샐러드채소'],'그 밖에':['계란','두부','순두부','김치','햄','어묵','참치캔','만두','떡','김','미역','치즈','국수','당면','파스타면','토마토소스','카레가루','부침가루','청국장','도토리묵'],'아침거리':['사과','바나나','토마토','고구마','요거트','우유','오트밀','식빵','견과']};
+// 냉장고와 장보기가 같은 칸을 쓴다
+const GROUP={'고기·생선':['돼지고기','소고기','닭고기','오리고기','고등어','갈치','연어','바지락'],'채소·과일':['양파','대파','감자','당근','무','배추','양배추','애호박','오이','버섯','콩나물','시금치','부추','상추','깻잎','브로콜리','가지','고추','단호박','아보카도','샐러드채소','고구마','토마토','사과','바나나'],'냉장':['계란','두부','순두부','김치','어묵','도토리묵','청국장','치즈','우유','요거트'],'냉동':['만두','떡','새우','오징어','동태'],'상온':['김','미역','멸치','북어','햄','참치캔','국수','당면','파스타면','토마토소스','카레가루','부침가루','식빵','오트밀','견과']};
+const MORN=['사과','바나나','토마토','고구마','요거트','우유','오트밀','식빵','견과'];
 const ING=Object.values(GROUP).flat();
 // 한 사람이 한 번 먹는 대략의 양
 const AMT={연어:[100,'g'],아보카도:[.5,'개'],샐러드채소:[.4,'봉'],돼지고기:[150,'g'],소고기:[120,'g'],닭고기:[200,'g'],오리고기:[150,'g'],고등어:[.5,'마리'],갈치:[1,'토막'],동태:[.5,'마리'],오징어:[.5,'마리'],새우:[5,'마리'],바지락:[100,'g'],북어:[10,'g'],멸치:[15,'g'],양파:[.25,'개'],대파:[.2,'대'],감자:[.5,'개'],당근:[.2,'개'],무:[.1,'개'],배추:[.12,'포기'],양배추:[.1,'통'],애호박:[.25,'개'],오이:[.4,'개'],버섯:[.3,'팩'],콩나물:[.3,'봉'],시금치:[.3,'단'],부추:[.2,'단'],상추:[.3,'봉'],깻잎:[.4,'묶음'],브로콜리:[.25,'송이'],가지:[.5,'개'],고추:[2,'개'],단호박:[.2,'개'],계란:[1.2,'개'],두부:[.3,'모'],순두부:[.4,'봉'],김치:[100,'g'],햄:[.25,'캔'],어묵:[.3,'봉'],참치캔:[.4,'캔'],만두:[5,'개'],떡:[120,'g'],김:[1,'장'],미역:[5,'g'],치즈:[1,'장'],국수:[90,'g'],당면:[60,'g'],파스타면:[90,'g'],토마토소스:[.25,'병'],카레가루:[25,'g'],부침가루:[50,'g'],청국장:[50,'g'],도토리묵:[.3,'모'],사과:[.5,'개'],바나나:[1,'개'],토마토:[1,'개'],고구마:[1,'개'],요거트:[1,'개'],우유:[1,'컵'],오트밀:[40,'g'],식빵:[1,'장'],견과:[20,'g']};
@@ -593,7 +604,7 @@ function eaten(skip){const m=[];for(const k in S.hist)if(k!==skip&&!k.endsWith('
   for(const o of[-1,0,1])(S.plan[wkey(o)]||[]).forEach((x,d)=>{const q=d/7|0,k=hk(dateOf(o,d),q);if(q<2&&Number.isInteger(x)&&k!==skip&&!(k in S.hist))m.push([k.slice(0,10),x])});return m}
 const gapOf=(a,b)=>Math.round((new Date(a+'T12:00')-new Date(b+'T12:00'))/DAY);
 function since(o,d,i){let g=0;const k=dateOf(o,d);for(const[q,x]of eaten(hk(k,d/7|0)))if(x===i){const v=gapOf(k,q);if(v>0&&(!g||v<g))g=v}return g}
-const stock=()=>Object.keys(S.fr).filter(x=>!GROUP['아침거리'].includes(x)).length;
+const stock=()=>Object.keys(S.fr).filter(x=>!MORN.includes(x)).length;
 // ---- 냉장고 장부: 재료마다 남은 양을 세고, 한 번 쓰면 그만큼 뺀다 ----
 const qOf=x=>S.fr[x]?(S.qty[x]??PACK[x]??0):0,part=r=>!r?1:r.k==='밑반찬'?.5:r.k==='국물'?.7:1,serve=(x,r)=>(AMT[x]||[1])[0]*S.ppl*part(r);
 let AV=null,LG={};
@@ -772,7 +783,7 @@ function vWeek(){const p=week(off),m=monday(off),from=off===0?tw:off<0?7:0,k=off
   return top0('w-'+fam(),`<div class="hero"><h2>${k} 식단,<br>${sub}</h2><div class="wk"><button data-w="-1" aria-label="앞 주" ${off<=-1||off===0&&!S.plan[wkey(-1)]?'disabled':''}>${ic(I.l,18)}</button><span>${md(m)} - ${md(new Date(m.getTime()+6*DAY))}</span><button data-w="1" aria-label="다음 주" ${off>=1?'disabled':''}>${ic(I.r,18)}</button></div></div>`)+`<div class="sheet">${schBar(off)}${off<0?'':mealRow('하루 몇 끼 드세요? 누르면 바로 바뀌어요')}<div class="days ${us.length>1?'tb':''} ${rows.length>5?'r7':''}">${body||'<div class="empty"><b>고른 끼니가 없어요</b>위에서 드시는 끼니를 눌러 주세요.</div>'}</div>
 <div class="acts wa"><button class="btn w s" data-a="again">${ic(I.re,18)}다시 짜기</button>${fn&&off>=0&&td.length?(c=>`<button class="btn w s" data-a="fridge">${ic(I.fr,18)}냉장고 ${fn}</button><button class="btn" data-v="shop">${c?`살 것 ${c}가지`:'장보기'}${ic(I.r,18)}</button>`)(Object.keys(shop(off)).filter(x=>!(S.buy[wkey(off)]||{})[x]).length):`<button class="btn" data-a="buyin">${ic(I.cam,20)}냉장고로 짜기</button>`}</div></div>`}
 function vShop(){const m=shop(off),k=wkey(off),b=S.buy[k]||{},names=ING.filter(x=>m[x]),left=names.filter(x=>!b[x]).length,got=names.length-left,us=ledger(off).us,home=ING.filter(x=>us[x]&&!m[x]),se=names.length+home.length?seasonOf(off):[];
-  return top0('shop',`<div class="hero"><h2>${off===0?'이번 주':'다음 주'} 장보기,<br>${names.length?left?left+(stock()?'가지만 더 사면 돼요':'가지를 사면 돼요'):'다 담았어요':'살 것이 없어요'}</h2><div class="wk"><button data-w="-1" aria-label="앞 주" ${off<=0?'disabled':''}>${ic(I.l,18)}</button><span>${S.ppl}명 기준</span><button data-w="1" aria-label="다음 주" ${off>=1?'disabled':''}>${ic(I.r,18)}</button></div></div>`)+`<div class="sheet"><div class="scroll">${names.length?`<h4 class="sh4">살 것 <em>${names.length}</em><small>담으면 눌러 주세요</small></h4>`+Object.entries(GROUP).map(([g,a])=>{const it=a.filter(x=>m[x]);return it.length?`<p class="gp">${g}</p>`+it.map(x=>`<button class="it ${b[x]?'ok':''}" data-b="${x}" aria-pressed="${!!b[x]}"><i>${b[x]?ic(I.ok,18):''}</i><div><b>${x}</b><small>${esc(useT(m[x].use))}</small></div><span><u>${buyT(x,m[x].buy)}</u>${m[x].have>0?`<small>집에 ${leftQ(x,m[x].have)} 있음</small>`:''}</span></button>`).join(''):''}).join(''):'<div class="empty"><b>냉장고만으로 충분해요</b>이번 식단은 장을 안 보셔도 돼요.</div>'}
+  return top0('shop',`<div class="hero"><h2>${off===0?'이번 주':'다음 주'} 장보기,<br>${names.length?left?left+(stock()?'가지만 더 사면 돼요':'가지를 사면 돼요'):'다 담았어요':'살 것이 없어요'}</h2><div class="wk"><button data-w="-1" aria-label="앞 주" ${off<=0?'disabled':''}>${ic(I.l,18)}</button><span>${S.ppl}명 기준</span><button data-w="1" aria-label="다음 주" ${off>=1?'disabled':''}>${ic(I.r,18)}</button></div></div>`)+`<div class="sheet"><div class="scroll">${names.length?`<h4 class="sh4">살 것 <em>${names.length}</em><small>담으면 눌러 주세요</small></h4>`+Object.entries(GROUP).map(([g,a])=>{const it=a.filter(x=>m[x]);return it.length?`<p class="gp">${g}<em>${it.length}</em></p>`+it.map(x=>`<button class="it ${b[x]?'ok':''}" data-b="${x}" aria-pressed="${!!b[x]}"><i>${b[x]?ic(I.ok,18):''}</i><div><b>${x}</b><small>${esc(useT(m[x].use))}</small></div><span><u>${buyT(x,m[x].buy)}</u>${m[x].have>0?`<small>집에 ${leftQ(x,m[x].have)} 있음</small>`:''}</span></button>`).join(''):''}).join(''):'<div class="empty"><b>냉장고만으로 충분해요</b>이번 식단은 장을 안 보셔도 돼요.</div>'}
 ${home.length?`<h4 class="sh4 hm4">집에 있어요 <em>${home.length}</em><small>안 사셔도 돼요</small></h4>${home.map(x=>`<div class="it hv"><div><b>${x}</b><small>${esc(useT(us[x].d))}</small></div><span><u>${leftQ(x,us[x].have)} 있음</u><small>${leftQ(x,us[x].need)} 쓸 거예요</small></span></div>`).join('')}`:names.length?'<button class="tipb" data-a="buyin"><b>집에 있는 것도 있으시죠?</b><span>냉장고를 넣어 주시면 살 것에서 빼 드려요</span></button>':''}
 ${se.length?`<h4 class="sh4 hm4">양념 확인<small>집에 있는지만 보세요</small></h4><p class="p sea">${se.join(', ')}</p>`:''}<p class="p">양은 ${S.ppl}명이 먹는 대략의 양이에요.</p></div>
 <div class="acts">${got?`<button class="btn w s" data-a="sendshop" ${left?'':'hidden'}>${ic(I.chat,18)}심부름</button><button class="btn" data-a="bought">${ic(I.fr,20)}담은 ${got}가지 냉장고에 넣기</button>`:`<button class="btn w s" data-v="week">${ic(I.cal,18)}식단 보기</button><button class="btn" data-a="sendshop" ${left?'':'hidden'}>${ic(I.chat,20)}심부름 보내기</button>`}</div></div>`}
@@ -822,12 +833,17 @@ function pickView(q=''){const f=(cur.d>=14?AM():MAIN).filter(r=>r.n.includes(q.t
   $('#ql').innerHTML=(q.trim()?`<button class="li" data-c="${esc(q.trim())}">${ic(I.pen,26)}‘${esc(q.trim())}’ 그대로 적기</button>`:'')+f.slice(0,q.trim()?30:80).map(r=>`<button class="li" data-k="${r.i}">${r.n}<span>${r.t}분</span></button>`).join('')}
 const leftQ=(x,v)=>{const u=(AMT[x]||[])[1];if(!u)return'';return u==='g'?(v>=1000?(Math.round(v/100)/10)+'kg':Math.max(10,Math.round(v/10)*10)+'g'):Math.max(.5,Math.round(v*2)/2).toString().replace('.5','')==='0'?'반 '+u:(q=>q%1?(q|0)+u+' 반':q+u)(Math.max(.5,Math.round(v*2)/2))};
 const stepOf=x=>{const u=(AMT[x]||[])[1];return u==='g'?PACK[x]>=1000?500:100:PACK[x]>=10?5:PACK[x]<=1?.5:1};
-function fridge(keep){const have=ING.filter(x=>S.fr[x]);sheet(top_('우리 집 냉장고','있는 재료를 먼저 쓰고, 먹은 만큼 저절로 줄어요.')+`<div class="acts">${cam('찍어서 넣기')}<button class="btn w" data-a="buyin">적어서 넣기</button></div>`+
-  (have.length?`<h4>지금 ${have.length}가지 있어요</h4>${have.map(x=>`<div class="fq"><b>${x}</b><div class="step"><button data-r="${x}" data-t="-1" aria-label="${x} 줄이기">-</button><span>${leftQ(x,qOf(x))}</span><button data-r="${x}" data-t="1" aria-label="${x} 늘리기">+</button></div></div>`).join('')}`:'')+
-  Object.entries(GROUP).map(([g,a])=>{const r=a.filter(x=>!S.fr[x]);return r.length?`<h4>${g}</h4><div class="wrap">${r.map(x=>`<button class="chip" data-i="${x}">${x}</button>`).join('')}</div>`:''}).join('')+
+let fg='';
+function fridge(keep){const have=ING.filter(x=>S.fr[x]),cnt=g=>GROUP[g].filter(x=>S.fr[x]).length,gs=Object.keys(GROUP);if(!keep||!fg)fg=gs.find(cnt)||gs[0];
+  const on=S.hh&&!pick&&off>=0,us=on?ledger(off).us:{},sh=on?shop(off):{},mine=GROUP[fg].filter(x=>S.fr[x]),rest=GROUP[fg].filter(x=>!S.fr[x]),nd=rest.filter(x=>sh[x]),wk=off?'다음 주':'이번 주';
+  sheet(top_('우리 집 재료',have.length?`모두 ${have.length}가지 있어요. 먹은 만큼 저절로 줄어요.`:'있는 재료를 먼저 써서 식단을 짜 드려요.')+`<div class="acts">${cam('찍어서 넣기')}<button class="btn w" data-a="buyin">적어서 넣기</button></div>
+<div class="fgs" role="tablist">${gs.map(g=>`<button role="tab" data-fg="${g}" aria-selected="${g===fg}">${g.replace('·','·<wbr>')}<b>${cnt(g)}</b></button>`).join('')}</div>
+<div class="fbox">${mine.length?mine.map(x=>`<div class="fq"><div><b>${x}</b>${sh[x]?`<small class="mo">${wk} ${buyT(x,sh[x].buy)} 모자라요</small>`:us[x]?`<small>${wk} ${leftQ(x,us[x].need)} 써요</small>`:on?`<small>${wk} 식단에 없어요</small>`:''}</div><div class="step"><button data-r="${x}" data-t="-1" aria-label="${x} 줄이기">-</button><span>${leftQ(x,qOf(x))}</span><button data-r="${x}" data-t="1" aria-label="${x} 늘리기">+</button></div></div>`).join(''):`<p class="p em0">${fg} 칸이 비어 있어요</p>`}
+${nd.length?`<h4>${wk} 살 것</h4><div class="wrap">${nd.map(x=>`<button class="chip need" data-i="${x}">${x} ${buyT(x,sh[x].buy)}</button>`).join('')}</div>`:''}
+${rest.length>nd.length?`<h4>집에 더 있으면 누르세요</h4><div class="wrap">${rest.filter(x=>!sh[x]).map(x=>`<button class="chip" data-i="${x}">${x}</button>`).join('')}</div>`:''}</div>`+
   (S.side.length?`<h4>이미 있는 반찬</h4><div class="wrap">${S.side.map((x,i)=>`<button class="chip side" data-y="${i}">${esc(x)} 빼기</button>`).join('')}</div>`:'')+
   `<div class="acts stk"><button class="btn" data-a="useup">이걸로 식단 짜기</button></div>`,keep)}
-function nofood(keep){sheet(top_('안 먹는 재료','누르면 식단에서 빠져요. 알레르기 확인용은 아니에요. 알레르기가 있으면 재료 표시를 꼭 직접 확인하세요.')+Object.entries(GROUP).filter(([g])=>g!=='아침거리').map(([g,a])=>`<h4>${g}</h4><div class="wrap">${a.map(x=>`<button class="chip ${S.no.includes(x)?'no':''}" data-z="${x}" aria-pressed="${S.no.includes(x)}">${x}</button>`).join('')}</div>`).join('')+'<div class="acts"><button class="btn" data-a="close">다 골랐어요</button></div>',keep)}
+function nofood(keep){sheet(top_('안 먹는 재료','누르면 식단에서 빠져요. 알레르기 확인용은 아니에요. 알레르기가 있으면 재료 표시를 꼭 직접 확인하세요.')+Object.entries(GROUP).map(([g,a])=>`<h4>${g}</h4><div class="wrap">${a.filter(x=>!MORN.includes(x)).map(x=>`<button class="chip ${S.no.includes(x)?'no':''}" data-z="${x}" aria-pressed="${S.no.includes(x)}">${x}</button>`).join('')}</div>`).join('')+'<div class="acts"><button class="btn" data-a="close">다 골랐어요</button></div>',keep)}
 let tt;function toast(m){const t=$('#toast');(dlg.open?dlg:document.body).appendChild(t);t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2000)}
 // ---- 공유, 바로가기 ----
 const API=LIVE?location.pathname.replace(/\/eommatto.*$/,'')+'/api/eommatto/':'';
@@ -997,6 +1013,7 @@ document.addEventListener('click',e=>{
   else if(d.m){const p=week(cur.o),t=p[cur.d];p[cur.d]=p[+d.m];p[+d.m]=t;alts=[];save();dlg.close();draw();toast(`${DN[cur.d%7]}요일과 ${DN[+d.m%7]}요일을 바꿨어요`)}
   else if(d.k){week(cur.o)[cur.d]=+d.k;done()}
   else if(d.c){week(cur.o)[cur.d]={c:d.c};done()}
+  else if(d.fg){fg=d.fg;fridge(1)}
   else if(d.i){S.fr[d.i]=1;delete S.qty[d.i];save();draw();fridge(1)}
   else if(d.r){const q=qOf(d.r)+ +d.t*stepOf(d.r);if(q>0)S.qty[d.r]=q;else{delete S.fr[d.r];delete S.qty[d.r]}save();draw();fridge(1)}
   else if(d.l||d.j){if(d.l){S.am.m=d.l;if(d.l==='one')S.am.i=S.am.i.length?S.am.i.slice(0,1):[0]}else{const q=+d.j;if(S.am.m==='one')S.am.i=[q];else S.am.i=S.am.i.includes(q)?S.am.i.filter(x=>x!==q):S.am.i.concat(q)}
