@@ -46,6 +46,12 @@ alter table artists add column if not exists founder integer not null default 0;
 update artists set founder = 1 where state in ('on', 'off') and until = '9999-12-31' and id not like 'sample%' and (select count(*) from artists x where x.founder = 1) = 0;
 create table if not exists cheers (artist_id text not null, work_id text not null default '', who text not null, created text not null, primary key (artist_id, work_id, who));
 create index if not exists cheers_work on cheers(work_id);
+do $$ begin
+  if not exists (select 1 from information_schema.columns where table_schema = 'dongnehwaga' and table_name = 'works' and column_name = 'credit') then
+    alter table works add column credit integer not null default 0;
+    update works set rent = 0 where rent = 1 and id not like 'sample%';
+  end if;
+end $$;
 update artists set code = md5(random()::text || id) where code = '';
 alter table works add column if not exists place text not null default '';
 update works set ho = substring(size from '([0-9]{1,3}) *호')::int where ho = -1 and size ~ '[0-9]{1,3} *호';
@@ -107,7 +113,7 @@ async function samples() {
 let ready: Promise<string> | undefined;
 async function prepare() {
   // 마지막에 더한 칸이 없으면 처음이거나 예전 모양이다. 모든 문장이 "없으면 만들기"라 다시 돌려도 자료는 그대로다
-  const [t] = await sql`select 1 as ok from information_schema.columns where table_schema = 'dongnehwaga' and table_name = 'cheers' and column_name = 'who'`;
+  const [t] = await sql`select 1 as ok from information_schema.columns where table_schema = 'dongnehwaga' and table_name = 'works' and column_name = 'credit'`;
   if (!t) await sql.begin(async (tx) => { await tx`select pg_advisory_xact_lock(20261224)`; await tx.unsafe(SCHEMA); });
   await sql`insert into dongnehwaga.settings values ('pepper', ${randomBytes(24).toString("hex")}) on conflict do nothing`;
   await samples();
