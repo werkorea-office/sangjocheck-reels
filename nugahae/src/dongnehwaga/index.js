@@ -75,7 +75,7 @@ const form = (path, show, save) => {
 };
 
 // ───────── 손님
-on('GET', '/', (c) => page({ home: true, me: c.artist, index: true, url: c.base + '/', img: c.base + '/share.jpg', body: `<div class="wall"><picture><source media="(min-width:860px)" srcset="/home-wide.jpg"><source media="(min-height:690px)" srcset="/home-tall.jpg"><img src="/home.jpg" alt="동네 미술장터에서 작가가 손님에게 액자에 담긴 그림을 건네며 함께 웃는 모습"></picture></div><div class="sheet"><h1>우리지역 작가의 작품,<br>어떻게 도와드릴까요?</h1><nav class="menu" aria-label="할 일 고르기">${menu('/art', 'art', '작품을 사고 싶어요', '작가에게 바로, 수수료 0원')}${menu('/shop', 'shop', '가게에 걸고 싶어요', '작가의 원작로 달라지는 우리 가게')}${menu(c.artist ? '/me' : '/join', 'brush', '저는 작가예요', '내 작품을 직접 올리고 팔기')}</nav></div>` }));
+on('GET', '/', (c) => page({ home: true, me: c.artist, index: true, url: c.base + '/', img: c.base + '/share.jpg', body: `<div class="wall"><picture><source media="(min-width:860px)" srcset="/home-wide.jpg"><source media="(min-height:690px)" srcset="/home-tall.jpg"><img src="/home.jpg" alt="동네 미술장터에서 작가가 손님에게 액자에 담긴 그림을 건네며 함께 웃는 모습"></picture></div><div class="sheet"><h1>우리지역 작가의 작품,<br>어떻게 도와드릴까요?</h1><nav class="menu" aria-label="할 일 고르기">${menu('/art', 'art', '작품을 사고 싶어요', '작가에게 바로, 수수료 0원')}${menu('/shop', 'shop', '가게에 걸고 싶어요', '작가의 원작으로 달라지는 우리 가게')}${menu(c.artist ? '/me' : '/join', 'brush', '저는 작가예요', '내 작품을 직접 올리고 팔기')}</nav></div>` }));
 
 // 고른 크기들: ?ho=10&ho=20. 있는 크기만 보여주므로 골랐는데 비는 일이 없다.
 const picked = (c) => [...new Set(c.url.searchParams.getAll('ho').filter((x) => /^-?\d{1,3}$/.test(x)).map(Number))].slice(0, 30);
@@ -136,7 +136,7 @@ const chosen = async (c) => (await Promise.all([...new Set(c.url.searchParams.ge
 const keep = (want, works, extra = []) => { const q = [...want.map(([h, n]) => `q${h}=${n}`), ...works.map((w) => `w=${w.id}`), ...extra].join('&'); return q ? `?${q}` : ''; };
 on('GET', '/shop', async (c) => {
   const sizes = await sizesOf(c, true), want = new Map(wanted(c));
-  return page({ title: '가게에 작품 걸기', back: '/', step: '1 / 3', index: true, url: c.base + '/shop', desc: '우리지역 작가의 원작를 가게에 거는 곳입니다. 빌리는 값은 작가가 직접 정합니다.', body: sizes.length ? `<div><h1>어떤 크기를 몇 점 걸까요?</h1><p class="sub">여러 크기를 함께 고르셔도 됩니다.</p></div><form action="/shop/list"><div class="sizes">${sizes.map((x) => { const name = hoSize(x.ho) ? `${hoSize(x.ho)} = ${x.ho}호` : hoLabel(x.ho); return `<div class="size"><span><b>${name}</b>지금 ${x.n}점 있음</span>${stepper(`q${x.ho}`, want.get(x.ho) ?? 0, name)}</div>`; }).join('')}</div>${go('작품 보러 가기')}</form>` : `<h1>첫 전시를 준비하고 있습니다</h1><p>곧 가게에 걸 수 있는 작품이 올라옵니다.</p><a class="go dark" href="/">처음으로</a>` });
+  return page({ title: '가게에 작품 걸기', back: '/', step: '1 / 3', index: true, url: c.base + '/shop', desc: '우리지역 작가의 원작을 가게에 거는 곳입니다. 빌리는 값은 작가가 직접 정합니다.', body: sizes.length ? `<div><h1>어떤 크기를 몇 점 걸까요?</h1><p class="sub">여러 크기를 함께 고르셔도 됩니다.</p></div><form action="/shop/list"><div class="sizes">${sizes.map((x) => { const name = hoSize(x.ho) ? `${hoSize(x.ho)} = ${x.ho}호` : hoLabel(x.ho); return `<div class="size"><span><b>${name}</b>지금 ${x.n}점 있음</span>${stepper(`q${x.ho}`, want.get(x.ho) ?? 0, name)}</div>`; }).join('')}</div>${go('작품 보러 가기')}</form>` : `<h1>첫 전시를 준비하고 있습니다</h1><p>곧 가게에 걸 수 있는 작품이 올라옵니다.</p><a class="go dark" href="/">처음으로</a>` });
 });
 on('GET', '/shop/list', async (c) => {
   const p = pageNo(c), want = wanted(c), hos = want.map(([h]) => h), [sizes, { list, more }, mine] = await Promise.all([sizesOf(c, true), listing(c, true, hos, p, 24), chosen(c)]);
