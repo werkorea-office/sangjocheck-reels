@@ -1,6 +1,9 @@
 // 화면 틀과 공통 조각
 export const SITE = '아트장', TAG = '우리지역 작가';
 // prefix: 다른 사이트의 하위 주소에 붙일 때 (예: /nugahae/dongnehwaga). trial: 시험 운영(검색 제외, 승인 없이 바로 열림)
+// 로고 글씨(Outfit Black, OFL). 글꼴 파일 없이 바로 그린다. 노란 점은 바탕이 밝아도 보이도록 크게
+const MARK = 'M0.8 100 38.9 0H67.6L105.2 100H76L70.5 83.1H35.1L29.5 100ZM63.2 61.2 53.1 30.2 42.6 61.2ZM112.3 100V0H156.6Q167 0 174.8 3.8Q182.7 7.6 187.2 14.3Q191.7 21.1 191.7 30.1Q191.7 39 187.1 45.8Q182.6 52.5 174.4 56.3Q171.7 57.6 168.9 58.4L198.1 100H166.3L140.8 60.1H140.4V100ZM140.4 20.2V40.7H152.1Q157.8 40.7 160.9 37.9Q163.9 35.1 163.9 30.5Q163.9 25.8 160.9 23Q157.8 20.2 152.1 20.2ZM229 100V23.9H199.1V0H287.2V23.9H257.1V100ZM318.6 101.7Q308.3 101.7 301.1 98.2Q293.9 94.8 288.1 88.2L306.1 70.2Q308.7 73.6 312 75.3Q315.3 77 319.7 77Q323.2 77 326.1 75.5Q329 74 330.7 71Q332.5 68 332.5 63.2V0H360.7V62.1Q360.7 74.4 355.7 83.3Q350.6 92.1 341.2 96.9Q331.8 101.7 318.6 101.7ZM366.2 100 404.2 0H432.9L470.5 100H441.3L435.8 83.1H400.4L394.8 100ZM428.5 61.2 418.4 30.2 407.9 61.2ZM477.6 100V0H497.3L539.4 52.9V0H567.5V100H546.5L505.7 48.9V100ZM631.4 101.7Q619.7 101.7 609.8 97.8Q599.9 94 592.6 86.9Q585.2 79.9 581.1 70.5Q577 61.1 577 50Q577 38.8 581.3 29.4Q585.6 19.9 593.3 13Q600.9 6 611 2.2Q621.1 -1.7 632.7 -1.7Q646.6 -1.7 657.6 3.1Q668.6 7.9 675.5 16L656.5 35Q651.3 28.9 645.7 26Q640.1 23 632.2 23Q624.8 23 618.8 26.3Q612.7 29.6 609.1 35.7Q605.6 41.7 605.6 49.9Q605.6 58 608.9 64.1Q612.2 70.2 618.1 73.6Q624 77 631.8 77Q639.4 77 644.6 74Q649.8 71.1 652.6 65.6Q652.9 64.9 653.2 64.2L628 63.5V41H683.5V45.2Q683.5 63.2 677 75.8Q670.4 88.5 658.7 95.1Q647 101.7 631.4 101.7Z', MARK_W = 720;
+const logo = (h) => `<svg class="mark" height="${h}" viewBox="0 0 ${MARK_W} 102" role="img" aria-label="아트장"><path d="${MARK}" fill="currentColor"/><circle cx="${MARK_W - 15}" cy="86" r="15" fill="#FEE500"/></svg>`;
 export const cfg = { base: '', prefix: '', trial: false };
 export const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const won = (n) => `${Number(n).toLocaleString('ko-KR')}만 원`;
@@ -38,11 +41,11 @@ button,input,textarea{font:inherit;letter-spacing:inherit;color:inherit}
 header,main,footer>div{width:100%;margin:0 auto;padding:0 22px}
 header{max-width:1120px;display:flex;justify-content:space-between;align-items:center;min-height:56px;font-weight:700;font-size:15px}
 header a{line-height:48px}header .back{display:flex;align-items:center;gap:6px;min-width:104px;height:50px;padding:0 20px 0 14px;border-radius:25px;background:var(--soft);font-size:17px}.back:active{background:var(--line)}.end{display:flex;align-items:center;justify-content:center;gap:6px;min-height:58px;border-radius:14px;background:var(--soft);font-weight:700;font-size:17px}
-header:has(.back){min-height:76px}@media(min-height:690px) and (max-width:859px){header{padding-top:24px}}header span{color:var(--sub);font-weight:400}.logo{font:800 23px/48px var(--big);letter-spacing:-.05em}.logo small{margin-left:8px;font:700 14px/1 KSmall,sans-serif;letter-spacing:-.03em}
+header:has(.back){min-height:76px}@media(min-height:690px) and (max-width:859px){header{padding-top:20px}}body{padding-top:env(safe-area-inset-top)}header span{color:var(--sub);font-weight:400}.mark{display:block;width:auto}.logo{display:flex;flex-direction:column;gap:8px;padding:6px 0}.logo small{font:400 13px/1 KSmall,sans-serif;letter-spacing:-.02em;color:#555}header a.login{display:flex;align-items:center;height:44px;padding:0 18px;border-radius:22px;background:var(--ink);color:#fff;font-size:15px;line-height:1}.home-link{padding:16px 0}
 main{flex:1;max-width:520px;padding-block:10px 44px;display:flex;flex-direction:column;gap:20px}
 main.wide{max-width:1120px}
 /* 첫 화면: 작품은 남는 높이만큼 늘고 줄어, 어떤 휴대폰에서도 한 화면에 맞는다 */
-.home{background:#fff}.home header{max-width:none;background:var(--y)}
+.home{background:#fff}.home header{max-width:none;min-height:74px;padding-bottom:4px}@media(min-height:690px) and (max-width:859px){.home header{min-height:94px;padding-bottom:10px}}
 .home main{max-width:none;padding:0;gap:0}
 .wall{flex:1 1 0;min-height:110px;position:relative;background:#e9d9bd}.wall img{position:absolute;inset:0;width:100%;height:100%;object-position:50% 100%}
 .sheet{position:relative;margin-top:-22px;padding:22px 22px 4px;background:#fff;border-radius:24px 24px 0 0}
@@ -92,8 +95,10 @@ input:focus,textarea:focus{border-color:var(--ink);outline:2px solid var(--y);ou
 .man{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line)}.man:first-child{border:0}.man .face{width:60px;height:60px;border-radius:22px;font-size:24px;line-height:60px}.man b{display:block;font-size:18px}.man>span:last-child{margin-left:auto;color:var(--sub)}
 .tel{white-space:nowrap}.ask{background:var(--soft);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px}
 .doc h2{margin-top:14px;font-size:18px}.doc{gap:10px;font-size:16px}
-.docked{--dock:calc(64px + env(safe-area-inset-bottom));padding-bottom:var(--dock)}.docked .stick{bottom:calc(var(--dock) + 24px)}
-.dock{position:fixed;z-index:5;inset:auto 0 0;display:flex;justify-content:center;height:var(--dock);padding:0 6px env(safe-area-inset-bottom);background:#fff;box-shadow:0 -1px 0 var(--line)}.dock>*{flex:1 1 0;max-width:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;border:0;background:none;color:#555;font-size:12px;line-height:1.2;font-weight:700;cursor:pointer}.dock [aria-current]{color:#000}.dock .share{justify-content:flex-end;padding-bottom:9px;color:#000}.dock i{display:grid;place-items:center;width:54px;height:54px;margin-top:-24px;border:3px solid #fff;border-radius:50%;background:var(--y);box-shadow:0 4px 12px #0003}
+.docked{--gap:max(12px,calc(env(safe-area-inset-bottom) - 6px));--dock:calc(66px + var(--gap));padding-bottom:calc(var(--dock) + 10px)}.docked .stick{bottom:calc(var(--dock) + 22px)}
+.dock{position:fixed;z-index:5;left:50%;bottom:var(--gap);transform:translateX(-50%);display:flex;width:min(440px,calc(100% - 28px));height:66px;padding:0 8px;border-radius:33px;background:#191919;box-shadow:0 1px 0 #ffffff26 inset,0 14px 30px -8px #0000007a}
+.dock>*{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;border:0;background:none;color:#c9c9c9;font-size:12px;line-height:1.1;font-weight:700;white-space:nowrap;cursor:pointer}.dock svg{width:24px;height:24px}.dock a:hover{color:#fff}.dock [aria-current]{color:var(--y)}
+.dock .share{flex:none;width:78px;justify-content:flex-end;padding-bottom:10px;gap:5px;color:var(--y)}.dock i{display:grid;place-items:center;width:56px;height:56px;margin-top:-38px;border-radius:50%;background:linear-gradient(#fff04d,#fedc00);color:#191919;box-shadow:0 0 0 5px #fff,0 10px 18px -2px #00000059;transition:transform .15s}.dock i svg{width:27px;height:27px;stroke-width:2.3}.dock .share:active i{transform:scale(.93)}.dock :focus-visible{outline-color:#7fb2ff}
 dialog{width:min(420px,calc(100% - 32px));padding:26px 22px;border:0;border-radius:24px;color:var(--ink)}dialog[open]{display:flex;flex-direction:column;gap:14px}dialog::backdrop{background:#0008}
 .label{width:100%;height:auto;border-radius:10px;box-shadow:0 1px 3px #0003,0 12px 24px -12px #0005}
 @media print{@page{margin:10mm}header,footer,.dock,.noprint,.end{display:none!important}.docked{padding:0}main{padding:0}.label{width:90mm;box-shadow:none;border:1px solid #ddd;border-radius:0}}
@@ -106,14 +111,14 @@ footer summary,footer a{min-height:44px;line-height:44px;cursor:pointer}footer n
 @media(min-width:860px){
 h1{font-size:38px}main{gap:24px}
 .home main{flex-direction:row}.wall{flex:1.35 1 0}.wall img{object-position:50% 70%}
-.home header{max-width:none;padding:0 40px}
+.home header{max-width:none;padding:0 40px;min-height:84px}
 .sheet{flex:1 1 0;max-width:600px;margin:0;border-radius:0;padding:40px 64px;display:flex;flex-direction:column;justify-content:center}.home h1{font-size:38px}.menu{margin-top:26px}.menu a{min-height:92px;gap:20px}.menu i{width:56px;height:56px}.menu b{font-size:22px}.menu small{font-size:16px}
 .room{margin:0;border-radius:20px;padding:56px;min-height:62vh}
 .two{grid-template-columns:1.35fr 1fr;gap:56px;align-items:start}.wide .grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:44px 28px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}`;
 
 // 사진은 휴대폰에서 줄여서 올린다. 자바스크립트가 꺼져 있어도 양식은 그대로 보내진다.
-const JS = `const HO=${JSON.stringify(HO)},hoOf=${hoOf.toString()};
+const JS = `const MARK='${MARK}',MARK_W=${MARK_W},HO=${JSON.stringify(HO)},hoOf=${hoOf.toString()};
 document.addEventListener('input',e=>{const f=e.target.form,o=f&&f.querySelector('[data-ho]');if(!o||!/^[wh]$/.test(e.target.name))return;const w=parseFloat(f.w.value),h=parseFloat(f.h.value);o.textContent=w>=3&&h>=3?w+' × '+h+'cm = '+hoOf(HO,w,h)+'호':'가로와 세로를 적으면 몇 호인지 알려드립니다'});
 document.addEventListener('change',async e=>{const i=e.target;if(i.type!=='file'||!i.files[0])return;const box=i.closest('.up'),form=i.form,btn=form.querySelector('.go');btn.disabled=true;
 let f=i.files[0];try{const b=await createImageBitmap(f),max=+i.dataset.max||1600,k=Math.min(1,max/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);
@@ -143,7 +148,7 @@ const lines=(t,w)=>{const o=[''];for(const h of t){if(x.measureText(o[o.length-1
 x.font='800 66px KBig';let y=130,T=lines(L.t,560);if(T.length>2){T=T.slice(0,2);T[1]=T[1].slice(0,-1)+'…'}for(const t of T){x.fillText(t.trim(),56,y);y+=80}
 x.font='700 42px KSmall';y+=2;x.fillText(L.a,56,y);x.font='400 30px KSmall';x.fillStyle='#555';for(const s of L.s){y+=48;x.fillText(s,56,y,560)}
 const q=L.q,n=q.length,m=Math.floor(372/n),ox=W-56-m*n,oy=72;x.fillStyle='#000';q.forEach((r,i)=>[...r].forEach((v,j)=>{if(v==='1')x.fillRect(ox+j*m,oy+i*m,m,m)}));
-x.fillStyle='#191919';x.font='700 28px KSmall';x.textAlign='center';x.fillText('카메라로 비춰 보세요',ox+m*n/2,oy+m*n+50);x.textAlign='left';x.font='800 40px KBig';x.fillText('아트장',56,H-50);const g=x.measureText('아트장').width;x.font='400 28px KSmall';x.fillStyle='#555';x.fillText('작품을 보고 작가에게 바로 살 수 있습니다',56+g+18,H-52)});`;
+x.fillStyle='#191919';x.font='700 28px KSmall';x.textAlign='center';x.fillText('카메라로 비춰 보세요',ox+m*n/2,oy+m*n+50);x.textAlign='left';const k=.34,g=MARK_W*k;x.save();x.translate(56,H-86);x.scale(k,k);x.fill(new Path2D(MARK));x.fillStyle='#FEE500';x.beginPath();x.arc(MARK_W-15,86,15,0,7);x.fill();x.restore();x.font='400 28px KSmall';x.fillStyle='#555';x.fillText('작품을 보고 작가에게 바로 살 수 있습니다',56+g+18,H-52)});`;
 const css = () => CSS.replace(/url\(\//g, `url(${cfg.prefix}/`);
 const hash = async (t) => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))));
 let csp;
@@ -154,12 +159,12 @@ export async function page({ title, body, back, step, wide, home, me, desc, img,
   // 연락처나 비밀번호를 적는 화면에서는 아래 메뉴를 감춘다(자판과 겹치지 않게)
   const dock = nav && me !== 'admin' && !String(back).startsWith('/admin') && !/type="(tel|password|file|date)"|<textarea/.test(body);
   img ||= `${cfg.base}/share.jpg?3`;
-  const left = back ? `<a class="back" href="${back}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>이전</a>` : `<a class="logo" href="/">${SITE}<small>${TAG}</small></a>`;
-  const right = step ? `<span>${step}</span>` : back ? `<a href="/">${SITE}</a>` : me === 'admin' ? '' : `<a href="/me">${me ? '내 페이지' : '작가 로그인'}</a>`;
+  const left = back ? `<a class="back" href="${back}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>이전</a>` : `<a class="logo" href="/">${logo(27)}<small>${SITE} · ${TAG}</small></a>`;
+  const right = step ? `<span>${step}</span>` : back ? `<a class="home-link" href="/">${logo(17)}</a>` : me === 'admin' ? '' : `<a class="login" href="/me">${me ? '내 페이지' : '작가 로그인'}</a>`;
   const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title ? `${title} | ${SITE}` : `${SITE} - ${TAG}에게 직접 사는 작품`)}</title>
-<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#FEE500"><meta name="description" content="${esc(d)}">${index && !cfg.trial ? '' : '<meta name="robots" content="noindex">'}
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#ffffff"><meta name="description" content="${esc(d)}">${index && !cfg.trial ? '' : '<meta name="robots" content="noindex">'}
 <meta property="og:site_name" content="${SITE}"><meta property="og:title" content="${esc(title || SITE)}"><meta property="og:description" content="${esc(d)}">${url ? `<meta property="og:url" content="${esc(url)}"><link rel="canonical" href="${esc(url)}">` : ''}${img ? `<meta property="og:image" content="${esc(img)}">` : ''}
-<link rel="icon" href="/icon.svg"><style>${css()}</style>${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` : ''}</head>
+<link rel="icon" href="/icon.svg?2"><style>${css()}</style>${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` : ''}</head>
 <body class="${home ? 'home' : ''} ${dock ? 'docked' : ''}"><header>${left}${right}</header><main class="${wide ? 'wide' : ''}">${body}${wide && back ? `<a class="end" href="${back}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>이전</a>` : ''}</main>
 <footer><div><details><summary>${cfg.trial ? '시험 운영 중 · ' : ''}사업자 정보</summary>디시전에스 · 대표 이덕희 · 사업자등록번호 666-45-01149<br>통신판매업신고 제2026-충북충주-0005호 · 충북 충주시 갱고개로 235-1, 3층<br>이 사이트는 통신판매중개자이며 작품 거래의 당사자가 아닙니다. 작품과 거래에 대한 책임은 판매한 작가에게 있습니다.</details><nav><a href="/terms">이용약관</a><a href="/privacy">개인정보처리방침</a></nav></div></footer>${dock ? `<nav class="dock" aria-label="아래 메뉴"><a href="/art">${ico('art')}작품</a><a href="/shop">${ico('shop')}가게</a>${shareBtn({ url: url || `${cfg.base}/`, title: title || `${SITE} - ${TAG}`, text: desc || '우리지역 작가의 그림, 도자기, 조각을 작가에게 바로 만나보세요.', ...share }, `<i>${ico('share')}</i>공유`, 'share')}<a href="/artists">${ico('people')}작가</a><a href="/me">${ico('me')}내 페이지</a></nav>` : ''}<dialog id="send" aria-label="공유하기"><h2>공유하기</h2><p>주소를 복사해 카카오톡 대화방에 붙여 넣으세요.</p><button class="go" data-copy>주소 복사하기</button><a class="pick" data-sms href="sms:"><span>문자로 보내기</span><span>→</span></a><button class="text" data-close>닫기</button></dialog><script>${JS}</script></body></html>`;
   return new Response(html.replace(/ (href|src|srcset|action|formaction)="\/(?!\/)/g, ` $1="${cfg.prefix}/`), { status, headers: { 'content-type': 'text/html;charset=utf-8', 'content-security-policy': csp, 'x-content-type-options': 'nosniff', 'referrer-policy': 'same-origin', 'cache-control': 'no-store' } });
