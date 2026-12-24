@@ -54,8 +54,9 @@ main.wide{max-width:1120px}
 .go:hover{background:#f5dc00}.go.dark{background:var(--ink);color:#fff}.go[disabled]{opacity:.55;cursor:wait}
 .text{border:0;background:none;padding:0;min-height:44px;line-height:44px;text-decoration:underline;text-underline-offset:4px;font-size:15px;color:var(--sub);cursor:pointer;align-self:flex-start}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:28px 16px}
-.card{display:block;position:relative;overflow-wrap:anywhere;font-size:15px;line-height:1.4}.card img{aspect-ratio:4/5;margin-bottom:12px;background:#eee;border-radius:3px;box-shadow:0 1px 2px #0002,0 12px 20px -10px #0005}
-.card b{display:block;font-size:18px}.tag{position:absolute;left:8px;top:8px;background:var(--ink);color:#fff;font-weight:700;font-size:13px;border-radius:7px;padding:3px 9px}
+.card{display:block;position:relative;overflow-wrap:anywhere;font-size:16px;line-height:1.4}.pic{display:grid;place-items:center;aspect-ratio:1;margin-bottom:11px;padding:9%;border-radius:14px;background:radial-gradient(80% 80% at 50% 30%,#fafaf8,#ececE8)}.pic img{width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain;box-shadow:0 1px 2px #0003,0 14px 18px -9px #0006}.pic{grid-template:minmax(0,1fr)/minmax(0,1fr)}
+.card strong,.card small{display:block}.card small{font-size:14px;color:var(--sub)}.tag.s{background:#fffffff0;color:var(--sub)}
+.tag{position:absolute;left:8px;top:8px;background:var(--ink);color:#fff;font-weight:700;font-size:13px;border-radius:7px;padding:3px 9px}
 .room{margin:-10px -22px 0;padding:30px 36px 44px;background:radial-gradient(80% 90% at 50% 20%,#fff 0,#f0efec 75%,#e9e7e3 100%);display:grid;place-items:center}
 .big{width:auto;max-width:100%;max-height:60vh;max-height:60svh;object-fit:contain;border:7px solid #fffdf6;outline:1px solid #cfc8ba;box-shadow:0 2px 3px #0002,0 24px 30px -12px #0006}
 .won{font:800 27px/1.2 var(--big);letter-spacing:-.035em}
@@ -140,7 +141,8 @@ const ICON = {
   brush: '<path d="M20.500 3.500c-4 1.500-8 5-10.500 9l2 2c4-2.500 7.500-6.500 8.500-11z"/><path d="M9.500 13.500c-2.500-.5-4 1.200-4 3.200 0 1.500-1 2.300-2.500 2.600 1.500 1.400 7.800 2 8.700-3"/>',
 };
 export const menu = (href, icon, a, b) => `<a href="${href}"><i aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[icon]}</svg></i><span><b>${a}</b><small>${b}</small></span><svg class="ar" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a>`;
-export const card = (w, href = `/art/${w.id}`, rent = false) => `<a class="card" href="${href}"><img src="/img/${w.img}" alt="${esc(w.title)}" loading="lazy">${w.state === 'sold' ? '<span class="tag">판매됨</span>' : ''}${esc(w.title)}<b>${rent ? `월 ${won(w.rent)}` : won(w.won)}</b></a>`;
+export const isSample = (id) => String(id).startsWith('sample');
+export const card = (w, href = `/art/${w.id}`, rent = false) => `<a class="card" href="${href}"><span class="pic"><img src="/img/${w.img}" alt="${esc(w.title)}" loading="lazy"></span>${w.state === 'sold' ? '<span class="tag">판매됨</span>' : isSample(w.id) ? '<span class="tag s">견본</span>' : ''}<strong>${esc(w.title)}</strong><small>${w.artist ? `${esc(w.artist)} · ` : ''}${w.ho >= 0 ? `${w.ho}호` : esc(w.size)}</small><b>${rent ? `월 ${won(w.rent)}` : won(w.won)}</b></a>`;
 export const face = (a) => (a.photo ? `<img class="face" src="/img/${a.photo}" alt="">` : `<span class="face" aria-hidden="true">${esc([...a.name][0])}</span>`);
 export const profile = (a, works, link) => `<div class="who">${face(a)}<div><h1>${esc(a.name)}</h1><p>${PLAN[a.plan][0]}</p></div></div>${a.intro ? `<div class="say"><p>${esc(a.intro)}</p></div>` : ''}<div class="grid">${works.map((w) => card(w, link?.(w))).join('')}</div>`;
 export const agree = `<label class="chk"><input type="checkbox" name="agree" value="1" required><span><a href="/privacy" target="_blank">개인정보 수집</a>에 동의합니다 (필수)</span></label>`;

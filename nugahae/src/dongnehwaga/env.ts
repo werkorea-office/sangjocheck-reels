@@ -55,12 +55,32 @@ const IMAGES = {
   async delete(key: string) { await sql`delete from dongnehwaga.images where key = ${key}`; },
 };
 
+// 견본(시험 운영에서만 보임). [그림 파일, 제목, 재료, 가로, 세로, 호, 그림값, 빌려주는 값, 작가]
+const SAMPLE_ARTISTS: [string, number, string][] = [["견본 작가 가", 10, "호수와 하늘을 그립니다.\\n같은 자리를 계절마다 다시 찾아갑니다."], ["견본 작가 나", 10, "우리 동네의 밤과 겨울을 그립니다."], ["견본 작가 다", 6, "일을 마친 저녁마다 꽃과 정물을 그립니다."]];
+const SAMPLE_WORKS: [string, string, string, number, number, number, number, number, number][] = [
+  ["dusk", "해 질 무렵 호수", "캔버스에 유채", 90.9, 72.7, 30, 380, 19, 0], ["dawn", "새벽 물안개", "캔버스에 유채", 72.7, 60.6, 20, 250, 13, 0],
+  ["autumn", "가을이 비친 물", "캔버스에 유채", 116.8, 91, 50, 600, 30, 0], ["moon", "달밤의 돛단배", "캔버스에 유채", 65.1, 53, 15, 180, 10, 1],
+  ["snow", "눈 온 다음 날", "캔버스에 유채", 162.2, 130.3, 100, 1200, 55, 1], ["night", "불 켜진 우리 동네", "캔버스에 아크릴", 31.8, 40.9, 6, 70, 5, 1],
+  ["vase", "파란 꽃병", "캔버스에 유채", 37.9, 45.5, 8, 90, 6, 2], ["apples", "사과 셋", "캔버스에 유채", 24.2, 33.4, 4, 45, 4, 2],
+  ["field", "유채밭 길", "캔버스에 아크릴", 45.5, 53, 10, 120, 8, 2], ["abstract", "색 놀이", "캔버스에 아크릴", 91, 116.8, 50, 550, 28, 2],
+];
+async function samples() {
+  if (process.env.DONGNEHWAGA_NO_SAMPLE) return;
+  await sql.begin(async (tx) => {
+    for (const [i, [name, plan, intro]] of SAMPLE_ARTISTS.entries())
+      await tx`insert into dongnehwaga.artists (id, phone, pass, name, plan, intro, state, until, created) values (${"samplea" + i}, ${"sample" + i}, '-', ${name}, ${plan}, ${intro.replace("\\n", "\n")}, 'on', '9999-12-31', '2026-01-01') on conflict (id) do nothing`;
+    for (const [i, [img, title, material, w, h, ho, won, rent, a]] of SAMPLE_WORKS.entries())
+      await tx`insert into dongnehwaga.works (id, artist_id, title, size, w, h, ho, material, won, rent, img, created) values (${"sample" + img}, ${"samplea" + a}, ${title}, ${`${w} × ${h}cm (${ho}호)`}, ${w}, ${h}, ${ho}, ${material}, ${won}, ${rent}, ${`sample${img}.jpeg`}, ${`2026-01-${20 - i}`}) on conflict (id) do nothing`;
+  });
+}
+
 let ready: Promise<string> | undefined;
 async function prepare() {
   // 마지막에 더한 칸이 없으면 처음이거나 예전 모양이다. 모든 문장이 "없으면 만들기"라 다시 돌려도 자료는 그대로다
   const [t] = await sql`select 1 as ok from information_schema.columns where table_schema = 'dongnehwaga' and table_name = 'works' and column_name = 'ho'`;
   if (!t) await sql.begin(async (tx) => { await tx`select pg_advisory_xact_lock(20261224)`; await tx.unsafe(SCHEMA); });
   await sql`insert into dongnehwaga.settings values ('pepper', ${randomBytes(24).toString("hex")}) on conflict do nothing`;
+  await samples();
   const [p] = await sql`select v from dongnehwaga.settings where k = 'pepper'`;
   return p.v as string;
 }
