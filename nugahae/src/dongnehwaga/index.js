@@ -1,4 +1,4 @@
-import { cfg, page, esc, won, PLAN, SHOP, SITE, phoneText, err, field, tel, photo, go, row, card, profile, agree, done } from './view.js';
+import { cfg, page, esc, won, PLAN, SHOP, SITE, phoneText, err, field, tel, photo, go, row, menu, card, profile, agree, done } from './view.js';
 import { TERMS, PRIVACY } from './docs.js';
 
 const enc = new TextEncoder();
@@ -73,7 +73,7 @@ const form = (path, show, save) => {
 };
 
 // ───────── 손님
-on('GET', '/', (c) => page({ home: true, me: c.artist, index: true, url: c.base + '/', img: c.base + '/hero.jpg', body: `<div class="frame"><img src="/hero.jpg" alt="노을 진 호수에 돛단배가 떠 있는 그림"></div><h1>우리 동네 작가의 그림,<br>어떻게 도와드릴까요?</h1><nav class="list" aria-label="할 일 고르기">${row('/art', '그림을 사고 싶어요')}${row('/shop', '가게에 걸고 싶어요')}${row(c.artist ? '/me' : '/join', '저는 그림을 그려요')}</nav>` }));
+on('GET', '/', (c) => page({ home: true, me: c.artist, index: true, url: c.base + '/', img: c.base + '/hero.jpg', body: `<div class="wall"><div class="hang"><div class="frame"><img src="/hero.jpg" alt="해 질 무렵 호수에 돛단배가 떠 있는 유화"></div></div></div><div class="sheet"><h1>우리 동네 작가의 그림,<br>어떻게 도와드릴까요?</h1><nav class="menu" aria-label="할 일 고르기">${menu('/art', 'art', '그림을 사고 싶어요', '작가에게 바로, 수수료 0원')}${menu('/shop', 'shop', '가게에 걸고 싶어요', '월 3만 원부터, 3개월마다 새 그림')}${menu(c.artist ? '/me' : '/join', 'brush', '저는 그림을 그려요', '내 그림을 직접 올리고 팔기')}</nav></div>` }));
 
 on('GET', '/art', async (c) => {
   const n = 24, p = Math.max(1, Math.min(500, +c.url.searchParams.get('p') || 1));
@@ -85,7 +85,7 @@ on('GET', '/art/:id', async (c, id) => {
   const w = await openWork(c, id); if (!w) return missing(c);
   const img = `${c.base}/img/${w.img}`, url = `${c.base}/art/${id}`, desc = `${w.artist} 작가 · ${w.size} · ${won(w.won)}`;
   return page({ title: w.title, wide: true, back: '/art', step: '2 / 3', index: true, url, img, desc, ld: { '@context': 'https://schema.org', '@type': ['VisualArtwork', 'Product'], name: w.title, image: img, url, size: w.size, artMedium: w.material || undefined, creator: { '@type': 'Person', name: w.artist, url: `${c.base}/artist/${w.artist_id}` }, offers: { '@type': 'Offer', price: w.won * 10000, priceCurrency: 'KRW', availability: `https://schema.org/${w.state === 'sold' ? 'SoldOut' : 'InStock'}` } },
-    body: `<div class="two"><img class="big" src="/img/${w.img}" alt="${esc(w.title)}"><div class="col"><div><h1>${esc(w.title)}</h1><p>${esc([w.size, w.material].filter(Boolean).join(' · '))}</p></div><p class="won">${won(w.won)}</p>${w.state === 'sold' ? '<p class="go dark">판매된 그림입니다</p>' : `<a class="go" href="/art/${id}/ask">이 그림 살래요</a>`}${row(`/artist/${w.artist_id}`, esc(w.artist), '작가 소개 보기')}<p class="sub">작가에게 직접 삽니다. ${SITE}는 연결만 해드리고 거래 당사자는 아닙니다.</p></div></div>` });
+    body: `<div class="two"><div class="room"><img class="big" src="/img/${w.img}" alt="${esc(w.title)}"></div><div class="col"><div><h1>${esc(w.title)}</h1><p>${esc([w.size, w.material].filter(Boolean).join(' · '))}</p></div><p class="won">${won(w.won)}</p>${w.state === 'sold' ? '<p class="go dark">판매된 그림입니다</p>' : `<a class="go" href="/art/${id}/ask">이 그림 살래요</a>`}${row(`/artist/${w.artist_id}`, esc(w.artist), '작가 소개 보기')}<p class="sub">작가에게 직접 삽니다. ${SITE}는 연결만 해드리고 거래 당사자는 아닙니다.</p></div></div>` });
 });
 form('/art/:id/ask', async (c, v, e, id) => {
   const w = await openWork(c, id); if (!w || w.state === 'sold') return missing(c);
@@ -146,7 +146,7 @@ on('GET', '/me', mine(async (c) => {
     : a.state === 'wait' ? `<p class="note"><b>확인하고 있습니다.</b> 확인이 끝나면 손님에게 보입니다.</p>`
     : a.state === 'off' ? `<p class="err">지금은 페이지가 닫혀 있습니다.</p>`
     : old ? `<p class="err">회원 기간이 끝나 손님에게 보이지 않습니다. 연회비 ${a.plan}만 원을 내시면 다시 열립니다.</p>`
-    : `<p class="note"><b>손님에게 보이고 있습니다.</b> ${a.until.replace(/-/g, '. ')}까지</p>`;
+    : `<p class="note"><b>손님에게 보이고 있습니다.</b> <span class="tel">${a.until.replace(/-/g, '. ')}까지</span></p>`;
   return page({ title: '내 페이지', me: true, step: a.state === 'draft' ? '5 / 5' : '', wide: true, body: `${top}${asks.map((q) => `<div class="ask"><p><b>${esc(q.what)}</b> 그림을 사고 싶어 하십니다</p><a class="go" href="tel:${q.phone}">${phoneText(q.phone)} 전화하기</a><form method="post" action="/me/ask/${q.id}"><button class="text">연락했어요</button></form></div>`).join('')}
 ${profile(a, works, (w) => `/me/work/${w.id}`)}<div class="list">${a.state === 'draft' ? `<form method="post" action="/me/open">${go('이대로 열기')}</form>` : ''}${row('/me/work/new', '그림 더 올리기')}${row('/me/intro', '소개 고치기')}${a.state === 'on' && !old ? row(`/artist/${a.id}`, '손님 화면으로 보기') : ''}</div><p class="sub">그림을 누르면 고치거나 팔린 것으로 바꿀 수 있습니다.</p><form method="post" action="/logout"><button class="text">로그아웃</button></form><a class="text" href="/me/leave">탈퇴하기</a>` });
 }));
@@ -175,7 +175,7 @@ form('/me/work/new', mine((c, v, e) => page({ title: '그림 올리기', back: c
 const myWork = (c, id) => c.db.prepare('SELECT * FROM works WHERE id = ? AND artist_id = ?').bind(id, c.artist.id).first();
 form('/me/work/:id', mine(async (c, v, e, id) => {
   const w = await myWork(c, id); if (!w) return missing(c);
-  if (w.state === 'sold') return page({ title: w.title, back: '/me', body: `<img class="big" src="/img/${w.img}" alt=""><h1>${esc(w.title)}</h1><p class="note"><b>판매된 그림입니다.</b> 거래 기록이 남아 있어 고칠 수 없습니다.</p><form method="post" action="/me/work/${id}/delete"><button class="text">내 페이지에서 지우기</button></form>` });
+  if (w.state === 'sold') return page({ title: w.title, back: '/me', body: `<div class="room"><img class="big" src="/img/${w.img}" alt=""></div><h1>${esc(w.title)}</h1><p class="note"><b>판매된 그림입니다.</b> 거래 기록이 남아 있어 고칠 수 없습니다.</p><form method="post" action="/me/work/${id}/delete"><button class="text">내 페이지에서 지우기</button></form>` });
   return page({ title: '그림 고치기', back: '/me', body: `<h1>그림 고치기</h1>${err(e)}${workForm(e ? v : w, w.img, '저장하기')}${row(`/me/work/${id}/sold`, '팔렸어요')}<form method="post" action="/me/work/${id}/delete"><button class="text">이 그림 지우기</button></form>` });
 }), mine(async (c, f, id) => {
   const w = await myWork(c, id); if (!w || w.state === 'sold') return missing(c);
