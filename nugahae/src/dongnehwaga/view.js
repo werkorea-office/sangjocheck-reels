@@ -62,7 +62,7 @@ main.wide{max-width:1120px}
 .home h1{font-size:25px;line-height:1.3}
 .menu{display:flex;flex-direction:column;margin-top:8px}
 .menu a{display:flex;align-items:center;gap:14px;min-height:64px;border-top:1px solid var(--line)}.menu a:first-child{border:0}
-.menu i{flex:none;width:44px;height:44px;border-radius:15px;background:var(--soft);display:grid;place-items:center}.menu a:nth-child(1) i{background:var(--y)}.menu a:nth-child(2) i{background:#b5d8f7}.menu a:nth-child(3) i{background:#ffc7b0}
+.menu i{flex:none;width:44px;height:44px;border-radius:15px;background:var(--soft);display:grid;place-items:center}.menu a:nth-child(1) i{background:var(--y)}.menu a:nth-child(2) i{background:#c5e6bd}.menu a:nth-child(3) i{background:#b5d8f7}.menu a:nth-child(4) i{background:#ffc7b0}
 .menu b{display:block;font-size:18px;line-height:1.3}.menu small{display:block;font-size:14px;line-height:1.35;color:var(--sub)}.menu .ar{margin-left:auto;flex:none;color:#8a8a8a}
 .menu a:hover b{text-decoration:underline;text-underline-offset:4px}
 .sub{font-size:15px;line-height:1.5;color:var(--sub);display:block}
@@ -98,6 +98,12 @@ input[type=text],input[type=search],input[type=tel],input[type=password],input[t
 .who{display:flex;gap:18px;align-items:center}.who h1{font-size:27px}.who p{margin-top:3px;color:var(--sub);font-size:15px}.face{width:78px;height:78px;border-radius:50%;flex:none;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line);font:800 27px/78px var(--big);text-align:center;object-fit:cover}img.face{box-shadow:0 0 0 1px var(--line)}
 .say{padding:20px 0;border-top:1px solid var(--ink);border-bottom:1px solid var(--line);font-size:17px;line-height:1.7;white-space:pre-line;overflow-wrap:anywhere}
 .man{display:flex;align-items:center;gap:15px;padding:15px 0;border-top:1px solid var(--line)}.man:last-child{border-bottom:1px solid var(--line)}.man .face{width:56px;height:56px;font-size:20px;line-height:56px}.man b{display:block;font-size:17px;line-height:1.35}.man .sub{font-size:14px}.man>span:last-child{margin-left:auto;flex:none;font-size:14px;color:var(--sub)}
+/* 이용 순서: 때가 흐르는 대로 이어지는 한 줄 */
+.goods{display:flex;flex-wrap:wrap;gap:7px;margin:13px 0 0;padding:0;list-style:none}.goods li{padding:5px 11px;border-radius:14px;background:#e8f0fe;color:#1558d6;font-weight:700;font-size:14px;line-height:1.35}
+.flow{margin:0;padding:0;list-style:none}.flow li{position:relative;display:flex;gap:16px;padding-bottom:24px}.flow li:last-child{padding-bottom:0}.flow li:not(:last-child)::before{content:'';position:absolute;left:25px;top:52px;bottom:0;width:2px;background:var(--ink)}
+.flow i{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--ink);color:var(--y)}.flow li:first-child i{background:var(--y);color:var(--ink)}.flow li>div{padding-top:1px}.flow small{display:block;font-weight:700;font-size:14px;line-height:1.4;color:#1558d6}.flow b{display:block;font:800 19px/1.35 var(--big);letter-spacing:-.04em}.flow p{margin-top:3px;font-size:15.5px;line-height:1.5;color:#55554f}
+.kinds.three{display:grid;grid-template-columns:1fr 1.2fr 1.6fr}.kinds.three .chip{padding:0 4px;text-align:center;letter-spacing:-.04em}
+.bidder{display:flex;align-items:center;gap:13px}.bidder .face{width:52px;height:52px;font-size:19px;line-height:52px}.bidder b,.bidder small{display:block}.bidder small{font-size:14px;color:var(--sub)}.pics{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.pics img{aspect-ratio:1;border-radius:8px}.offer{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid var(--line)}.offer b{font:800 23px/1.2 var(--big);letter-spacing:-.04em}.offer span{font-weight:700;font-size:15px}.talk{overflow-wrap:anywhere;white-space:pre-line}
 /* 고르기 */
 .tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line);font-weight:700;font-size:16px;text-align:center}.tabs a{line-height:48px;color:#77766f}.tabs [aria-current]{color:var(--ink);box-shadow:0 1px 0 var(--ink),inset 0 -2px 0 var(--ink)}
 .chips{display:flex;gap:8px;overflow-x:auto;margin:-6px -22px 0;padding:2px 22px 4px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
@@ -141,7 +147,7 @@ footer{font-size:13px;line-height:1.7;color:var(--sub)}footer>div{position:relat
 footer>div{max-width:1120px;padding-block:8px 14px;display:flex;flex-wrap:wrap;gap:0 16px;align-items:flex-start}footer details[open]{flex-basis:100%}
 .home footer>div{padding-block:0 2px}.home.docked footer>div{padding-bottom:7px}
 footer summary,footer a{min-height:44px;line-height:44px;cursor:pointer}footer nav{display:flex;flex-wrap:wrap;gap:0 16px}
-@media(max-height:610px){.home h1{font-size:22px}.sheet{padding-top:18px}.menu{margin-top:2px}.menu a{min-height:57px}.menu i{width:40px;height:40px}}
+@media(max-height:689px) and (max-width:859px){.home h1{font-size:23px}.sheet{padding-top:17px}.menu{margin-top:3px}.menu a{min-height:54px}.menu i{width:40px;height:40px;border-radius:13px}.menu b{font-size:17px}.menu small{font-size:13.500px}}@media(max-height:610px){.wall{min-height:98px}.home h1{font-size:21px;line-height:1.25}.sheet{padding-top:14px}.menu{margin-top:0}.menu a{min-height:48px}.menu i{width:36px;height:36px}.menu b{line-height:1.2}.menu small{line-height:1.25}}
 @media(max-width:350px){.home h1{font-size:22px}footer>div{gap:0 10px}}
 @media(min-width:860px){
 h1{font-size:38px}main{gap:24px}
@@ -196,7 +202,7 @@ export async function page({ title, body, back, step, wide, home, me, desc, img,
   const dock = nav && me !== 'admin' && !String(back).startsWith('/admin') && !/type="(tel|password|file|date)"|<textarea/.test(body);
   img ||= `${cfg.base}/share.jpg?5`;
   const left = back ? `<a class="back" href="${back}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>이전</a>` : `<a class="logo" href="/">${logo(27)}<small>${SITE} · ${TAG}</small></a>`;
-  const right = step ? steps(step) : back ? `<a class="home-link" href="/">${logo(17)}</a>` : me === 'admin' ? '' : `<a class="login" href="/me">${me ? '내 페이지' : '작가 로그인'}</a>`;
+  const right = step ? steps(step) : back ? `<a class="home-link" href="/">${logo(17)}</a>` : me === 'admin' ? '' : `<a class="login" href="${me ? '/me' : '/guide'}">${me ? '내 페이지' : '처음이세요?'}</a>`;
   const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title ? `${title} | ${SITE}` : `${SITE} - ${TAG}에게 직접 사는 작품`)}</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#ffffff"><meta name="description" content="${esc(d)}">${index && !cfg.trial ? '' : '<meta name="robots" content="noindex">'}
 <meta property="og:site_name" content="${SITE}"><meta property="og:title" content="${esc(title || SITE)}"><meta property="og:description" content="${esc(d)}">${url ? `<meta property="og:url" content="${esc(url)}"><link rel="canonical" href="${esc(url)}">` : ''}${img ? `<meta property="og:image" content="${esc(img)}">` : ''}
@@ -220,9 +226,16 @@ const ICON = {
   me: '<circle cx="12" cy="8" r="4"/><path d="M4 21c.4-4.500 3.500-7 8-7s7.600 2.500 8 7"/>',
   art: '<rect x="3.5" y="3.5" width="17" height="17" rx="1.5"/><path d="M3.5 16.5l5-5 4 4 2.500-2.500 5.500 5"/><circle cx="15.500" cy="8.500" r="1.500"/>',
   shop: '<path d="M4 10v10h16V10"/><path d="M3 10l1.700-6h14.600L21 10a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/><path d="M10 20v-5h4v5"/>',
+  gift: '<path d="M4 11h16v9.500H4zM3 7h18v4H3zM12 7v13.500"/><path d="M12 7C9 7 7 6 7 4.500S8.500 2.500 9.500 3 12 5 12 7c0-2 1.500-3.500 2.500-4S17 3 17 4.500 15 7 12 7z"/>',
+  phone: '<path d="M5 3.500h3.500l1.700 4.300-2.200 1.700a12 12 0 0 0 6 6l1.700-2.200 4.300 1.700V18.500a2 2 0 0 1-2 2C10.500 20.500 3.500 13.500 3.500 5.500a2 2 0 0 1 1.500-2z"/>',
+  talk: '<path d="M4 4.500h16v11.500h-8.500L7 20v-4H4z"/><path d="M8.500 10.300h7"/>',
+  eye: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>',
+  won: '<circle cx="12" cy="12" r="9"/><path d="M7.500 8.500l2.200 7 2.300-7 2.300 7 2.200-7M7 11.500h10"/>',
+  pen: '<path d="M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19z"/><path d="M13.500 7l3.500 3.500"/>',
+  card: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M4 7l8 6 8-6"/>',
   brush: '<path d="M20.500 3.500c-4 1.500-8 5-10.500 9l2 2c4-2.500 7.500-6.500 8.500-11z"/><path d="M9.500 13.500c-2.500-.5-4 1.200-4 3.200 0 1.500-1 2.300-2.500 2.600 1.500 1.400 7.800 2 8.700-3"/>',
 };
-const ico = (k) => `<svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+export const ico = (k) => `<svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 export const CARD = {
   artist: { t: '작가에게 보내는 카드', alt: '벽만 보고 있는 그 작품, 이제 앞을 보게 해주세요. 우리지역 작가를 모십니다.', title: '벽만 보고 있는 그 작품, 이제 앞을 보게 해주세요', text: '다 만들고도 보여줄 곳이 없어 세워둔 작품이 있으시다면, 한점에 올려보세요. 첫 작가 30명은 평생 무료, 수수료 0원입니다.', path: '/join' },
   friend: { t: '지인에게 보내는 카드', alt: '늘 인사하던 그분이 작가일지도 모릅니다. 작품은 직접 보고, 작가에게 바로.', title: '늘 인사하던 그분이 작가일지도 모릅니다', text: '우리 동네에도 그리고, 빚고, 새기는 사람이 살고 있습니다. 아는 작가가 있다면 전해주세요.', path: '/hello' },
