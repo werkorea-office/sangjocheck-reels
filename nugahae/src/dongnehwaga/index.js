@@ -75,7 +75,7 @@ const form = (path, show, save) => {
 };
 
 // ───────── 손님
-on('GET', '/', (c) => page({ home: true, me: c.artist, index: true, url: c.base + '/', img: c.base + '/share.jpg', body: `<div class="wall"><picture><source media="(min-width:860px)" srcset="/home-wide.jpg"><source media="(min-height:690px)" srcset="/home-tall.jpg"><img src="/home.jpg" alt="동네 미술장터에서 작가가 손님에게 액자에 담긴 그림을 건네며 함께 웃는 모습"></picture></div><div class="sheet"><h1>우리지역 작가의 작품,<br>어떻게 도와드릴까요?</h1><nav class="menu" aria-label="할 일 고르기">${menu('/art', 'art', '작품을 사고 싶어요', '작가에게 바로, 수수료 0원')}${menu('/shop', 'shop', '가게를 꾸미고 싶어요', '사거나 빌리거나, 편하신 대로')}${menu(c.artist ? '/me' : '/join', 'brush', '저는 작가예요', '내 작품을 직접 올리고 팔기')}</nav></div>` }));
+on('GET', '/', (c) => page({ home: true, me: c.artist, index: true, url: c.base + '/', img: c.base + '/share.jpg?2', body: `<div class="wall"><picture><source media="(min-width:860px)" srcset="/home-wide.jpg?2"><source media="(min-height:690px)" srcset="/home-tall.jpg?2"><img src="/home.jpg?2" alt="동네 미술장터에서 이웃들이 그림, 도자기, 조각을 구경하며 작가와 이야기하는 모습"></picture></div><div class="sheet"><h1>우리지역 작가의 작품,<br>어떻게 도와드릴까요?</h1><nav class="menu" aria-label="할 일 고르기">${menu('/art', 'art', '작품을 사고 싶어요', '작가에게 바로, 수수료 0원')}${menu('/shop', 'shop', '가게를 꾸미고 싶어요', '사거나 빌리거나, 편하신 대로')}${menu(c.artist ? '/me' : '/join', 'brush', '저는 작가예요', '내 작품을 직접 올리고 팔기')}</nav></div>` }));
 
 // 고른 크기들: ?ho=10&ho=20. 있는 크기만 보여주므로 골랐는데 비는 일이 없다.
 const picked = (c) => [...new Set(c.url.searchParams.getAll('ho').filter((x) => /^-?\d{1,3}$/.test(x)).map(Number))].slice(0, 30);
