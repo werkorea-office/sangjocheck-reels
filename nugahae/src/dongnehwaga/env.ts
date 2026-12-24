@@ -4,14 +4,15 @@ import { sql } from "@/lib/server/db";
 import { clientIp } from "@/lib/server/rateLimit";
 import app from "./index.js";
 import { cfg } from "./view.js";
+import { CITIES } from "./city.js";
 
 // 동네화가는 Cloudflare D1/R2 모양으로 짠 프로그램이다. 여기서 누가해의 Postgres로 이어준다.
 // 표는 모두 dongnehwaga 스키마 안에만 만든다(누가해·엄마또 표와 섞이지 않게).
 const PREFIX = "/nugahae/dongnehwaga";
 cfg.prefix = PREFIX;
 cfg.trial = true;
-// 시험할 때만: 준비 중인 지역을 가입 받는 상태로 바꿔 본다. 실제로 열 때는 view.js의 CITIES에 stage를 적는다
-if (process.env.HANJUM_SOON) Object.assign(cfg, { stage: Object.fromEntries(process.env.HANJUM_SOON.split(",").map((k) => [k, "soon"])) });
+// 시험할 때만: 준비 중인 지역을 가입 받는 상태로 바꿔 본다. 실제로 열 때는 city.js에 적는다
+if (process.env.HANJUM_SOON) Object.assign(cfg, { stage: Object.fromEntries((process.env.HANJUM_SOON === "all" ? Object.keys(CITIES).filter((k) => k !== "chungju") : process.env.HANJUM_SOON.split(",")).map((k) => [k, "soon"])) });
 
 const SCHEMA = `
 create schema if not exists dongnehwaga;
