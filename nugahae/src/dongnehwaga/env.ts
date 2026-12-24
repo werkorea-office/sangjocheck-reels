@@ -135,9 +135,18 @@ const pepper = () => (ready ??= prepare().catch((e) => { ready = undefined; thro
 
 const ORIGINS = ["https://sangjocheck.co.kr", "https://www.sangjocheck.co.kr", "https://nugahae.vercel.app", ...(process.env.NODE_ENV === "production" && process.env.VERCEL ? [] : ["http://localhost:3000"])];
 
-export async function handle(req: Request) {
+// 전용 주소. next.config.ts가 hanjum.kr로 들어온 요청을 /nugahae/hanjum 으로 넘긴다.
+// HANJUM_LIVE를 켜면 옛 주소(하위 주소)로 온 사람을 전용 주소의 같은 화면으로 보낸다(도메인이 열린 것을 확인한 뒤에만 켠다)
+const HANJUM = process.env.HANJUM_BASE ?? "https://hanjum.kr";
+const HANJUM_LIVE = false;
+
+export async function handle(req: Request, own = false) {
+  if (!own && HANJUM_LIVE) {
+    const u = new URL(req.url);
+    return new Response(null, { status: req.method === "GET" || req.method === "HEAD" ? 308 : 303, headers: { location: HANJUM + (u.pathname.replace(/^.*?\/dongnehwaga(?=\/|$)/, "") || "/") + u.search } });
+  }
   try {
-    const env = { DB, IMAGES, ORIGINS, PEPPER: await pepper(), ADMIN_PASSWORD: process.env.OPS_PASSWORD, IP: clientIp(req.headers), BASE: `https://sangjocheck.co.kr${PREFIX}` };
+    const env = { DB, IMAGES, PREFIX: own ? "" : PREFIX, MOUNT: own ? "/hanjum" : PREFIX, ORIGINS: own ? [HANJUM] : ORIGINS, PEPPER: await pepper(), ADMIN_PASSWORD: process.env.OPS_PASSWORD, IP: clientIp(req.headers), BASE: own ? HANJUM : `https://sangjocheck.co.kr${PREFIX}` };
     return (await app.fetch(req, env, undefined)) as Response;
   } catch (e) {
     console.error("dongnehwaga", e);
