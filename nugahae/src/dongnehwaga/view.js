@@ -223,7 +223,7 @@ export const pickCard = (w, on) => `<div class="card"><button class="look" forma
 export const face = (a) => (a.photo ? `<img class="face" src="/img/${a.photo}" alt="">` : `<span class="face" aria-hidden="true">${esc([...a.name][0])}</span>`);
 export const profile = (a, works, link) => `<div class="who">${face(a)}<div><h1>${esc(a.name)}</h1><p>${PLAN[a.plan][0]}</p></div></div>${a.intro ? `<p class="say">${esc(a.intro)}</p>` : ''}${works.length ? `<h2>작품 ${works.length}점</h2>` : ''}<div class="grid">${works.map((w) => card(w, link?.(w))).join('')}</div>`;
 export const agree = `<label class="chk"><input type="checkbox" name="agree" value="1" required><span><a href="/privacy" target="_blank">개인정보 수집</a>에 동의합니다 (필수)</span></label>`;
-// 직거래 안내: 손님이 사진만 보고 돈을 보내는 일이 없도록, 사는 길목마다 같은 말로 보여준다
-export const SAFE = '<section class="safe"><b>꼭 실물을 보고 결정하세요</b><ol><li>작가와 통화합니다</li><li>만나서 작품을 직접 봅니다</li><li>마음에 들면 그때 값을 치릅니다</li></ol><p><strong>작품을 보기 전에는 돈을 보내지 마세요.</strong> 사고파는 일은 작가와 손님의 직거래이며, 아트장은 두 분을 이어드릴 뿐 거래에 관여하지 않습니다.</p></section>';
+// 직거래 안내: 구매자가 사진만 보고 돈을 보내는 일이 없도록, 사는 길목마다 같은 말로 보여준다
+export const SAFE = '<section class="safe"><b>꼭 실물을 보고 결정하세요</b><ol><li>작가와 통화합니다</li><li>만나서 작품을 직접 봅니다</li><li>마음에 들면 그때 값을 치릅니다</li></ol><p><strong>작품을 보기 전에는 돈을 보내지 마세요.</strong> 사고파는 일은 작가와 구매자의 직거래이며, 아트장은 두 분을 이어드릴 뿐 거래에 관여하지 않습니다.</p></section>';
 export const see = '<label class="chk"><input type="checkbox" name="see" value="1" required><span>실물을 보고 직접 결정하겠습니다 (필수)</span></label>';
 export const done = (t, p, more = '') => `<h1>${t}</h1><p>${p}</p>${more}<a class="go dark" href="/">처음으로</a>`;
