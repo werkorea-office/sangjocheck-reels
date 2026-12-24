@@ -71,11 +71,11 @@ const SAMPLE_WORKS: [string, string, string, number, number, number, number, num
 ];
 // [사진 파일, 종류, 제목, 재료, 크기 글, 가로, 세로(높이), 호, 값, 빌려주는 값, 몇 점, 작가]
 const SAMPLE_MORE: [string, string, string, string, string, number, number, number, number, number, number, number][] = [
-  ["jar", "pottery", "달항아리", "백자", "가로 38, 앞뒤 38, 높이 40cm", 38, 40, -2, 180, 0, 1, 3], ["cups", "pottery", "청자 찻잔", "청자", "가로 9, 앞뒤 9, 높이 5.5cm", 9, 5.5, -2, 4, 0, 8, 3],
+  ["jar", "pottery", "달항아리", "백자", "가로 38, 앞뒤 38, 높이 40cm", 38, 40, -2, 180, 10, 1, 3], ["cups", "pottery", "청자 찻잔", "청자", "가로 9, 앞뒤 9, 높이 5.5cm", 9, 5.5, -2, 4, 0, 8, 3],
   ["mist", "photo", "안개 낀 호수", "흑백 사진", "72.7 × 60.6cm (20호)", 72.7, 60.6, 20, 60, 6, 1, 4], ["quiet", "photo", "고요한 밤", "흑백 사진", "90.9 × 72.7cm (30호)", 90.9, 72.7, 30, 80, 8, 1, 4],
   ["spring", "letter", "봄", "한지에 먹", "37.9 × 45.5cm (8호)", 37.9, 45.5, 8, 30, 4, 1, 5], ["water", "letter", "물처럼 흐르다", "한지에 먹", "60.6 × 50cm (12호)", 60.6, 50, 12, 45, 5, 1, 5],
-  ["bowl", "craft", "느티나무 그릇", "느티나무", "가로 28, 앞뒤 28, 높이 8cm", 28, 8, -2, 12, 0, 5, 6], ["patch", "craft", "조각보", "모시, 손바느질", "가로 60, 높이 60cm", 60, 60, -2, 35, 0, 1, 6],
-  ["stone", "statue", "엄마와 아이", "화강암", "가로 30, 앞뒤 22, 높이 42cm", 30, 42, -2, 220, 0, 1, 6],
+  ["bowl", "craft", "느티나무 그릇", "느티나무", "가로 28, 앞뒤 28, 높이 8cm", 28, 8, -2, 12, 0, 5, 6], ["patch", "craft", "조각보", "모시, 손바느질", "가로 60, 높이 60cm", 60, 60, -2, 35, 3, 1, 6],
+  ["stone", "statue", "엄마와 아이", "화강암", "가로 30, 앞뒤 22, 높이 42cm", 30, 42, -2, 220, 12, 1, 6],
 ];
 async function samples() {
   if (process.env.DONGNEHWAGA_NO_SAMPLE) return;
@@ -86,7 +86,7 @@ async function samples() {
       await tx`insert into dongnehwaga.works (id, artist_id, title, size, w, h, ho, material, won, rent, img, created) values (${"sample" + img}, ${"samplea" + a}, ${title}, ${`${w} × ${h}cm (${ho}호)`}, ${w}, ${h}, ${ho}, ${material}, ${won}, ${rent}, ${`sample${img}.jpeg`}, ${`2026-01-${20 - i}`}) on conflict (id) do nothing`;
     // 종류가 골고루 섞여 보이도록 그림 사이사이에 끼운다
     for (const [i, [img, kind, title, material, size, w, h, ho, won, rent, stock, a]] of SAMPLE_MORE.entries())
-      await tx`insert into dongnehwaga.works (id, artist_id, kind, title, size, w, h, ho, material, won, rent, stock, img, created) values (${"sample" + img}, ${"samplea" + a}, ${kind}, ${title}, ${size}, ${w}, ${h}, ${ho}, ${material}, ${won}, ${rent}, ${stock}, ${`sample${img}.jpeg`}, ${`2026-01-${20 - [0, 4, 1, 6, 2, 7, 3, 8, 5][i]}T12`}) on conflict (id) do nothing`;
+      await tx`insert into dongnehwaga.works (id, artist_id, kind, title, size, w, h, ho, material, won, rent, stock, img, created) values (${"sample" + img}, ${"samplea" + a}, ${kind}, ${title}, ${size}, ${w}, ${h}, ${ho}, ${material}, ${won}, ${rent}, ${stock}, ${`sample${img}.jpeg`}, ${`2026-01-${20 - [0, 4, 1, 6, 2, 7, 3, 8, 5][i]}T12`}) on conflict (id) do update set rent = excluded.rent`;
   });
 }
 

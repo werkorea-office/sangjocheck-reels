@@ -7,7 +7,7 @@ export const won = (n) => `${Number(n).toLocaleString('ko-KR')}만 원`;
 // 연회비(만 원). 열쇠 10과 6은 가입 갈래의 이름일 뿐 금액이 아니다
 export const FEE = { 10: 5, 6: 3 };
 export const PLAN = { 10: ['전업작가', '작품은 몇 점이든 올립니다'], 6: ['생활예술인', '작품을 20점까지 올립니다'] };
-// 작품 종류. 벽에 거는 작품은 호수로 고르고 가게에 빌려줄 수 있다. 놓고 쓰는 작품은 판매만 하고 같은 것을 여러 점 팔 수 있다
+// 작품 종류. 벽에 거는 작품은 호수로 고른다. 놓는 작품은 종류로 고르고 같은 것을 여러 점 팔 수 있다
 export const KIND = { paint: '그림', photo: '사진', letter: '서예', pottery: '도자기', craft: '공예', statue: '조각' };
 export const isWall = (k) => ['paint', 'photo', 'letter'].includes(k);
 export const phoneText = (p) => p.replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3');
@@ -158,7 +158,7 @@ export const isSample = (id) => String(id).startsWith('sample');
 const about = (w) => `${w.artist ? `${esc(w.artist)} · ` : ''}${!isWall(w.kind) ? `${KIND[w.kind]}${w.stock > 1 && w.state !== 'sold' ? ` ${w.stock}점` : ''}` : `${w.kind === 'paint' ? '' : `${KIND[w.kind]} `}${w.ho >= 0 ? `${w.ho}호` : esc(w.size)}`}`;
 export const stepper = (name, value, label, min = 0, max = 9) => `<span class="step"><button type="button" data-by="-1" aria-label="${label} 한 점 빼기">−</button><input name="${name}" value="${value}" data-min="${min}" data-max="${max}" inputmode="numeric" maxlength="3" aria-label="${label} 몇 점"><button type="button" data-by="1" aria-label="${label} 한 점 더하기">+</button></span>`;
 export const card = (w, href = `/art/${w.id}`, rent = false) => `<a class="card" href="${href}"><span class="pic ${isWall(w.kind) ? '' : 'full'}"><img src="/img/${w.img}" alt="${esc(w.title)}" loading="lazy"></span>${w.state === 'sold' ? '<span class="tag">판매됨</span>' : isSample(w.id) ? '<span class="tag s">견본</span>' : ''}<strong>${esc(w.title)}</strong><small>${about(w)}</small><b>${rent ? `월 ${won(w.rent)}` : won(w.won)}</b></a>`;
-export const pickCard = (w, on) => `<div class="card"><label><input type="checkbox" name="w" value="${w.id}" data-won="${w.rent}" ${on ? 'checked' : ''}><span class="pic"><img src="/img/${w.img}" alt="" loading="lazy"></span>${isSample(w.id) ? '<span class="tag s">견본</span>' : ''}<strong>${esc(w.title)}</strong><small>${about(w)}</small><b>월 ${won(w.rent)}</b></label><button class="text" formaction="/shop/${w.id}" aria-label="${esc(w.title)} 크게 보기">크게 보기</button></div>`;
+export const pickCard = (w, on) => `<div class="card"><label><input type="checkbox" name="w" value="${w.id}" data-won="${w.rent}" ${on ? 'checked' : ''}><span class="pic ${isWall(w.kind) ? '' : 'full'}"><img src="/img/${w.img}" alt="" loading="lazy"></span>${isSample(w.id) ? '<span class="tag s">견본</span>' : ''}<strong>${esc(w.title)}</strong><small>${about(w)}</small><b>월 ${won(w.rent)}</b></label><button class="text" formaction="/shop/${w.id}" aria-label="${esc(w.title)} 크게 보기">크게 보기</button></div>`;
 export const face = (a) => (a.photo ? `<img class="face" src="/img/${a.photo}" alt="">` : `<span class="face" aria-hidden="true">${esc([...a.name][0])}</span>`);
 export const profile = (a, works, link) => `<div class="who">${face(a)}<div><h1>${esc(a.name)}</h1><p>${PLAN[a.plan][0]}</p></div></div>${a.intro ? `<div class="say"><p>${esc(a.intro)}</p></div>` : ''}<div class="grid">${works.map((w) => card(w, link?.(w))).join('')}</div>`;
 export const agree = `<label class="chk"><input type="checkbox" name="agree" value="1" required><span><a href="/privacy" target="_blank">개인정보 수집</a>에 동의합니다 (필수)</span></label>`;
