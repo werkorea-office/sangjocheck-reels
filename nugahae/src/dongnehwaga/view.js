@@ -4,6 +4,8 @@ export const SITE = '우리지역 작가';
 export const cfg = { prefix: '', trial: false };
 export const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const won = (n) => `${Number(n).toLocaleString('ko-KR')}만 원`;
+// 연회비(만 원). 열쇠 10과 6은 가입 갈래의 이름일 뿐 금액이 아니다
+export const FEE = { 10: 5, 6: 3 };
 export const PLAN = { 10: ['전업작가', '그림은 몇 점이든 올립니다'], 6: ['생활예술인', '그림을 20점까지 올립니다'] };
 export const phoneText = (p) => p.replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3');
 
@@ -80,7 +82,8 @@ input:focus,textarea:focus{border-color:var(--ink);outline:2px solid var(--y);ou
 .tabs{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:16px;background:var(--soft);font-weight:700;text-align:center}.tabs a{line-height:46px;border-radius:13px;color:var(--sub)}.tabs [aria-current]{background:#fff;color:var(--ink);box-shadow:0 1px 5px #0002}
 .chips{display:flex;gap:8px;overflow-x:auto;margin:0 -22px;padding:2px 22px 6px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
 .chip{flex:none;display:block;padding:9px 15px;border-radius:14px;background:var(--soft);font-weight:700;font-size:16px;line-height:1.3;white-space:nowrap}.chip small{display:block;font-weight:400;font-size:13px;color:var(--sub)}.chip[aria-current]{background:var(--ink);color:#fff}.chip[aria-current] small{color:#d6d6d6}
-.sizes{display:flex;flex-direction:column;gap:10px}.size{position:relative;display:flex;align-items:center;gap:14px;min-height:70px;padding:10px 18px;border-radius:18px;background:var(--soft);cursor:pointer}.size input{width:26px;height:26px;margin:0;flex:none;accent-color:var(--ink)}.size b{display:block;color:var(--ink);font-size:19px;line-height:1.3}.size span{color:var(--sub);font-size:15px}.size>span:last-child{margin-left:auto;flex:none}.size:has(:checked){background:var(--y)}.size:has(:checked) span{color:var(--ink)}
+.sizes{display:flex;flex-direction:column;gap:10px}.size{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:76px;padding:10px 10px 10px 18px;border-radius:18px;background:var(--soft);color:var(--sub);font-size:14px}.size b{display:block;color:var(--ink);font-size:17px;line-height:1.35}.step{flex:none;display:flex;align-items:center;border-radius:14px;background:#fff;color:var(--ink)}.step button{width:46px;height:50px;border:0;background:none;color:inherit;font-size:25px;line-height:1;cursor:pointer;touch-action:manipulation}.step input{width:26px;height:50px;min-height:0;padding:0;border:0;background:none;text-align:center;font-weight:700;font-size:19px}.size:has(input:not([value="0"])){background:var(--y);color:var(--ink)}
+.choose{display:flex;flex-direction:column;gap:22px}.card label{display:block;cursor:pointer}.card label input{position:absolute;z-index:1;top:8px;right:8px;width:30px;height:30px;margin:0;accent-color:var(--ink)}.card:has(:checked) .pic{outline:4px solid var(--y);background:#fff8b8}.card .text{min-height:44px;padding:0;font-size:15px}.stick{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2;box-shadow:0 6px 20px #0003}.minis{display:flex;flex-direction:column;gap:10px}
 .find{display:grid;grid-template-columns:1fr auto;gap:8px}.find .go{width:auto;min-height:56px;padding:0 22px}
 .man{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line)}.man:first-child{border:0}.man .face{width:60px;height:60px;border-radius:22px;font-size:24px;line-height:60px}.man b{display:block;font-size:18px}.man>span:last-child{margin-left:auto;color:var(--sub)}
 .tel{white-space:nowrap}.ask{background:var(--soft);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px}
@@ -109,7 +112,12 @@ const o=await new Promise(r=>c.toBlob(r,'image/jpeg',.84));f=new File([o],'photo
 let m=box.querySelector('img');if(!m){m=new Image();box.prepend(m)}m.alt='고른 사진';m.src=URL.createObjectURL(f);box.classList.add('has');box.querySelector('span').textContent='다른 사진 고르기'}
 catch{i.value='';box.querySelector('span').textContent='열 수 없는 사진입니다. 다른 사진을 골라주세요'}btn.disabled=false});
 document.addEventListener('input',e=>{const i=e.target;if(i.type==='tel'){const d=i.value.replace(/\\D/g,'').slice(0,11);i.value=d.length>7?d.slice(0,3)+'-'+d.slice(3,-4)+'-'+d.slice(-4):d}if(i.dataset.num!==undefined)i.value=i.value.replace(/\\D/g,'')});
-document.addEventListener('submit',e=>{const b=e.target.querySelector('.go');if(e.target.dataset.sent)return e.preventDefault();e.target.dataset.sent=1;if(b)b.setAttribute('aria-busy','true')});
+const total=()=>{const b=document.querySelector('.choose .go');if(!b)return;let n=0,m=0;for(const i of b.form.querySelectorAll('[name=w]'))if(i.type==='hidden'||i.checked){n++;m+=+i.dataset.won}b.disabled=!n;b.textContent=n?n+'점 신청하기 · 월 '+m.toLocaleString()+'만 원':'그림을 눌러 골라주세요'};
+const count=(i,n)=>{i.value=n=Math.max(0,Math.min(9,Math.floor(+n)||0));i.setAttribute('value',n)};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-by]');if(b){const i=b.parentNode.querySelector('input');count(i,+i.value+ +b.dataset.by)}});
+document.addEventListener('change',e=>{if(e.target.name==='w')total();if(e.target.closest('.step'))count(e.target,e.target.value)});
+const fresh=()=>{document.querySelectorAll('.step input').forEach(i=>count(i,i.value));document.querySelectorAll('form').forEach(f=>delete f.dataset.sent);total()};document.addEventListener('DOMContentLoaded',fresh);addEventListener('pageshow',fresh);
+document.addEventListener('submit',e=>{if(e.target.method!=='post')return;const b=e.target.querySelector('.go');if(e.target.dataset.sent)return e.preventDefault();e.target.dataset.sent=1;if(b)b.setAttribute('aria-busy','true')});
 addEventListener('pageshow',()=>document.querySelectorAll('form').forEach(f=>delete f.dataset.sent));`;
 const css = () => CSS.replace(/url\(\//g, `url(${cfg.prefix}/`);
 const hash = async (t) => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))));
@@ -126,7 +134,7 @@ export async function page({ title, body, back, step, wide, home, me, desc, img,
 <link rel="icon" href="/icon.svg"><style>${css()}</style>${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` : ''}</head>
 <body class="${home ? 'home' : ''}"><header>${left}${right}</header><main class="${wide ? 'wide' : ''}">${body}${wide && back ? `<a class="end" href="${back}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>이전</a>` : ''}</main>
 <footer><div><details><summary>${cfg.trial ? '시험 운영 중 · ' : ''}사업자 정보</summary>디시전에스 · 대표 이덕희 · 사업자등록번호 666-45-01149<br>통신판매업신고 제2026-충북충주-0005호 · 충북 충주시 갱고개로 235-1, 3층<br>이 사이트는 통신판매중개자이며 그림 거래의 당사자가 아닙니다. 그림과 거래에 대한 책임은 판매한 작가에게 있습니다.</details><nav><a href="/terms">이용약관</a><a href="/privacy">개인정보처리방침</a></nav></div></footer><script>${JS}</script></body></html>`;
-  return new Response(html.replace(/ (href|src|srcset|action)="\/(?!\/)/g, ` $1="${cfg.prefix}/`), { status, headers: { 'content-type': 'text/html;charset=utf-8', 'content-security-policy': csp, 'x-content-type-options': 'nosniff', 'referrer-policy': 'same-origin', 'cache-control': 'no-store' } });
+  return new Response(html.replace(/ (href|src|srcset|action|formaction)="\/(?!\/)/g, ` $1="${cfg.prefix}/`), { status, headers: { 'content-type': 'text/html;charset=utf-8', 'content-security-policy': csp, 'x-content-type-options': 'nosniff', 'referrer-policy': 'same-origin', 'cache-control': 'no-store' } });
 }
 
 const V = (v, k) => esc(v?.[k]);
@@ -144,6 +152,7 @@ const ICON = {
 export const menu = (href, icon, a, b) => `<a href="${href}"><i aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[icon]}</svg></i><span><b>${a}</b><small>${b}</small></span><svg class="ar" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a>`;
 export const isSample = (id) => String(id).startsWith('sample');
 export const card = (w, href = `/art/${w.id}`, rent = false) => `<a class="card" href="${href}"><span class="pic"><img src="/img/${w.img}" alt="${esc(w.title)}" loading="lazy"></span>${w.state === 'sold' ? '<span class="tag">판매됨</span>' : isSample(w.id) ? '<span class="tag s">견본</span>' : ''}<strong>${esc(w.title)}</strong><small>${w.artist ? `${esc(w.artist)} · ` : ''}${w.ho >= 0 ? `${w.ho}호` : esc(w.size)}</small><b>${rent ? `월 ${won(w.rent)}` : won(w.won)}</b></a>`;
+export const pickCard = (w, on) => `<div class="card"><label><input type="checkbox" name="w" value="${w.id}" data-won="${w.rent}" ${on ? 'checked' : ''}><span class="pic"><img src="/img/${w.img}" alt="" loading="lazy"></span>${isSample(w.id) ? '<span class="tag s">견본</span>' : ''}<strong>${esc(w.title)}</strong><small>${esc(w.artist)} · ${w.ho >= 0 ? `${w.ho}호` : esc(w.size)}</small><b>월 ${won(w.rent)}</b></label><button class="text" formaction="/shop/${w.id}" aria-label="${esc(w.title)} 크게 보기">크게 보기</button></div>`;
 export const face = (a) => (a.photo ? `<img class="face" src="/img/${a.photo}" alt="">` : `<span class="face" aria-hidden="true">${esc([...a.name][0])}</span>`);
 export const profile = (a, works, link) => `<div class="who">${face(a)}<div><h1>${esc(a.name)}</h1><p>${PLAN[a.plan][0]}</p></div></div>${a.intro ? `<div class="say"><p>${esc(a.intro)}</p></div>` : ''}<div class="grid">${works.map((w) => card(w, link?.(w))).join('')}</div>`;
 export const agree = `<label class="chk"><input type="checkbox" name="agree" value="1" required><span><a href="/privacy" target="_blank">개인정보 수집</a>에 동의합니다 (필수)</span></label>`;
