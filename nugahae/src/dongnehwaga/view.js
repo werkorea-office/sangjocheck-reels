@@ -5,8 +5,19 @@ export const cfg = { prefix: '', trial: false };
 export const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const won = (n) => `${Number(n).toLocaleString('ko-KR')}만 원`;
 export const PLAN = { 10: ['전업작가', '그림은 몇 점이든 올립니다'], 6: ['생활예술인', '그림을 20점까지 올립니다'] };
-export const SHOP = { 3: ['작은 그림', '가로 45cm쯤'], 4: ['중간 그림', '가로 60cm쯤'], 5: ['큰 그림', '가로 73cm쯤'] };
 export const phoneText = (p) => p.replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3');
+
+// 호수별 긴 변과 짧은 변(cm, 인물형 F 기준)
+export const HO = { 0: [18, 14], 1: [22.7, 15.8], 2: [25.8, 17.9], 3: [27.3, 22], 4: [33.4, 24.2], 5: [34.8, 27.3], 6: [40.9, 31.8], 8: [45.5, 37.9], 10: [53, 45.5], 12: [60.6, 50], 15: [65.1, 53], 20: [72.7, 60.6], 25: [80.3, 65.1], 30: [90.9, 72.7], 40: [100, 80.3], 50: [116.8, 91], 60: [130.3, 97], 80: [145.5, 112.1], 100: [162.2, 130.3], 120: [193.9, 130.3], 150: [227.3, 181.8], 200: [259.1, 193.9] };
+// 긴 변이 가장 가까운 호수. 길이가 거의 같으면 짧은 변으로 가린다. (화면에서도 그대로 쓰므로 이 함수 하나로 끝나야 한다)
+export const hoOf = (table, w, h) => {
+  const a = Math.max(w, h), b = Math.min(w, h);
+  let best = '0', gap = Infinity;
+  for (const k of Object.keys(table)) { const d = Math.abs(Math.log(a / table[k][0])) + Math.abs(Math.log(b / table[k][1])) * 0.2; if (d < gap) { gap = d; best = k; } }
+  return +best;
+};
+export const hoLabel = (ho) => (HO[ho] ? `${ho}호` : '그 밖의 크기');
+export const hoSize = (ho) => (HO[ho] ? `${HO[ho][0]}×${HO[ho][1]}cm` : '');
 
 const CSS = `
 @font-face{font-family:KBig;font-weight:800;font-display:swap;src:url(/kakao-big-sans-korean-800-normal.woff2) format('woff2')}
@@ -54,7 +65,7 @@ main.wide{max-width:1120px}
 .two{display:grid;gap:22px}.col{display:flex;flex-direction:column;gap:18px}
 form{display:flex;flex-direction:column;gap:18px;margin:0}
 .f{display:flex;flex-direction:column;gap:7px;font-weight:700;font-size:15px}
-input[type=text],input[type=tel],input[type=password],input[type=date],textarea{width:100%;min-height:56px;padding:12px 16px;border:1px solid #8a8a8a;border-radius:14px;background:#fff;font-size:18px;font-weight:400;-webkit-appearance:none;appearance:none}
+input[type=text],input[type=search],input[type=tel],input[type=password],input[type=date],textarea{width:100%;min-height:56px;padding:12px 16px;border:1px solid #8a8a8a;border-radius:14px;background:#fff;font-size:18px;font-weight:400;-webkit-appearance:none;appearance:none}
 input:focus,textarea:focus{border-color:var(--ink);outline:2px solid var(--y);outline-offset:0}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .chk{display:flex;gap:12px;align-items:flex-start;min-height:44px;font-size:16px;cursor:pointer}.chk input{flex:none;width:24px;height:24px;margin:1px 0 0;accent-color:var(--ink)}.chk a{text-decoration:underline;text-underline-offset:3px}
@@ -67,6 +78,12 @@ input:focus,textarea:focus{border-color:var(--ink);outline:2px solid var(--y);ou
 .up.round{width:136px;height:136px;min-height:0;border-radius:48px;align-self:center;font-size:16px}.up.round img{position:absolute;inset:0;height:100%;max-height:none;object-fit:cover}.up.round.has span{display:none}
 .who{display:flex;gap:16px;align-items:center}.who p{color:var(--sub);font-size:15px}.face{width:80px;height:80px;border-radius:30px;flex:none;background:var(--y);font:800 32px/80px var(--big);text-align:center}
 .say{background:#BACEE0;border-radius:20px;padding:18px}.say p{display:inline-block;background:#fff;border-radius:4px 18px 18px;padding:12px 16px;white-space:pre-line;overflow-wrap:anywhere}
+.tabs{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:16px;background:var(--soft);font-weight:700;text-align:center}.tabs a{line-height:46px;border-radius:13px;color:var(--sub)}.tabs [aria-current]{background:#fff;color:var(--ink);box-shadow:0 1px 5px #0002}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:0 -22px;padding:2px 22px 6px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:block;padding:9px 15px;border-radius:14px;background:var(--soft);font-weight:700;font-size:16px;line-height:1.3;white-space:nowrap}.chip small{display:block;font-weight:400;font-size:13px;color:var(--sub)}.chip[aria-current]{background:var(--ink);color:#fff}.chip[aria-current] small{color:#d6d6d6}
+.sizes{display:flex;flex-direction:column;gap:10px}.size{position:relative;display:flex;align-items:center;gap:14px;min-height:70px;padding:10px 18px;border-radius:18px;background:var(--soft);cursor:pointer}.size input{width:26px;height:26px;margin:0;flex:none;accent-color:var(--ink)}.size b{display:block;color:var(--ink);font-size:19px;line-height:1.3}.size span{color:var(--sub);font-size:15px}.size>span:last-child{margin-left:auto;flex:none}.size:has(:checked){background:var(--y)}.size:has(:checked) span{color:var(--ink)}
+.find{display:grid;grid-template-columns:1fr auto;gap:8px}.find .go{width:auto;min-height:56px;padding:0 22px}
+.man{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line)}.man:first-child{border:0}.man .face{width:60px;height:60px;border-radius:22px;font-size:24px;line-height:60px}.man b{display:block;font-size:18px}.man>span:last-child{margin-left:auto;color:var(--sub)}
 .tel{white-space:nowrap}.ask{background:var(--soft);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px}
 .doc h2{margin-top:14px;font-size:18px}.doc{gap:10px;font-size:16px}
 footer{font-size:13px;line-height:1.7;color:var(--sub);background:var(--soft)}.home footer{background:none}
@@ -85,7 +102,8 @@ h1{font-size:38px}main{gap:24px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}`;
 
 // 사진은 휴대폰에서 줄여서 올린다. 자바스크립트가 꺼져 있어도 양식은 그대로 보내진다.
-const JS = `
+const JS = `const HO=${JSON.stringify(HO)},hoOf=${hoOf.toString()};
+document.addEventListener('input',e=>{const f=e.target.form,o=f&&f.querySelector('[data-ho]');if(!o||!/^[wh]$/.test(e.target.name))return;const w=parseFloat(f.w.value),h=parseFloat(f.h.value);o.textContent=w>=3&&h>=3?w+' × '+h+'cm = '+hoOf(HO,w,h)+'호':'가로와 세로를 적으면 몇 호인지 알려드립니다'});
 document.addEventListener('change',async e=>{const i=e.target;if(i.type!=='file'||!i.files[0])return;const box=i.closest('.up'),form=i.form,btn=form.querySelector('.go');btn.disabled=true;
 let f=i.files[0];try{const b=await createImageBitmap(f),max=+i.dataset.max||1600,k=Math.min(1,max/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);
 const o=await new Promise(r=>c.toBlob(r,'image/jpeg',.84));f=new File([o],'photo.jpg',{type:'image/jpeg'});const d=new DataTransfer();d.items.add(f);i.files=d.files;
@@ -125,7 +143,7 @@ const ICON = {
   brush: '<path d="M20.500 3.500c-4 1.500-8 5-10.500 9l2 2c4-2.500 7.500-6.500 8.500-11z"/><path d="M9.500 13.500c-2.500-.5-4 1.200-4 3.200 0 1.500-1 2.300-2.500 2.600 1.500 1.400 7.800 2 8.700-3"/>',
 };
 export const menu = (href, icon, a, b) => `<a href="${href}"><i aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[icon]}</svg></i><span><b>${a}</b><small>${b}</small></span><svg class="ar" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a>`;
-export const card = (w, href = `/art/${w.id}`) => `<a class="card" href="${href}"><img src="/img/${w.img}" alt="${esc(w.title)}" loading="lazy">${w.state === 'sold' ? '<span class="tag">판매됨</span>' : ''}${esc(w.title)}<b>${won(w.won)}</b></a>`;
+export const card = (w, href = `/art/${w.id}`, rent = false) => `<a class="card" href="${href}"><img src="/img/${w.img}" alt="${esc(w.title)}" loading="lazy">${w.state === 'sold' ? '<span class="tag">판매됨</span>' : ''}${esc(w.title)}<b>${rent ? `월 ${won(w.rent)}` : won(w.won)}</b></a>`;
 export const face = (a) => (a.photo ? `<img class="face" src="/img/${a.photo}" alt="">` : `<span class="face" aria-hidden="true">${esc([...a.name][0])}</span>`);
 export const profile = (a, works, link) => `<div class="who">${face(a)}<div><h1>${esc(a.name)}</h1><p>${PLAN[a.plan][0]}</p></div></div>${a.intro ? `<div class="say"><p>${esc(a.intro)}</p></div>` : ''}<div class="grid">${works.map((w) => card(w, link?.(w))).join('')}</div>`;
 export const agree = `<label class="chk"><input type="checkbox" name="agree" value="1" required><span><a href="/privacy" target="_blank">개인정보 수집</a>에 동의합니다 (필수)</span></label>`;

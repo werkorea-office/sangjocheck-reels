@@ -24,6 +24,13 @@ create table if not exists sessions (token text primary key, who text not null, 
 create table if not exists tries (k text primary key, n integer not null, until integer not null);
 create table if not exists images (key text primary key, type text not null, data bytea not null);
 create table if not exists settings (k text primary key, v text not null);
+alter table works add column if not exists rent integer not null default 0;
+alter table asks add column if not exists seen integer not null default 0;
+alter table works add column if not exists w double precision not null default 0;
+alter table works add column if not exists h double precision not null default 0;
+alter table works add column if not exists ho integer not null default -1;
+create index if not exists works_ho on works(ho);
+update works set ho = substring(size from '([0-9]{1,3}) *호')::int where ho = -1 and size ~ '[0-9]{1,3} *호';
 `;
 
 type Param = string | number | null;
@@ -50,8 +57,9 @@ const IMAGES = {
 
 let ready: Promise<string> | undefined;
 async function prepare() {
-  const [t] = await sql`select to_regclass('dongnehwaga.settings') as t`;
-  if (!t.t) await sql.begin(async (tx) => { await tx`select pg_advisory_xact_lock(20261224)`; await tx.unsafe(SCHEMA); });
+  // 마지막에 더한 칸이 없으면 처음이거나 예전 모양이다. 모든 문장이 "없으면 만들기"라 다시 돌려도 자료는 그대로다
+  const [t] = await sql`select 1 as ok from information_schema.columns where table_schema = 'dongnehwaga' and table_name = 'works' and column_name = 'ho'`;
+  if (!t) await sql.begin(async (tx) => { await tx`select pg_advisory_xact_lock(20261224)`; await tx.unsafe(SCHEMA); });
   await sql`insert into dongnehwaga.settings values ('pepper', ${randomBytes(24).toString("hex")}) on conflict do nothing`;
   const [p] = await sql`select v from dongnehwaga.settings where k = 'pepper'`;
   return p.v as string;
