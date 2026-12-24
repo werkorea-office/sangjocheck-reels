@@ -35,13 +35,10 @@ header{max-width:1120px;display:flex;justify-content:space-between;align-items:c
 header a{line-height:48px}header span{color:var(--sub);font-weight:400}.logo{font:800 21px/48px var(--big);letter-spacing:-.05em}
 main{flex:1;max-width:520px;padding-block:10px 44px;display:flex;flex-direction:column;gap:20px}
 main.wide{max-width:1120px}
-/* 첫 화면: 벽은 남는 높이만큼 늘고 줄어, 어떤 휴대폰에서도 한 화면에 맞는다 */
-.home{background:#fff}.home header{position:absolute;top:0;left:0;right:0;z-index:2}
+/* 첫 화면: 그림은 남는 높이만큼 늘고 줄어, 어떤 휴대폰에서도 한 화면에 맞는다 */
+.home{background:#fff}.home header{max-width:none;background:var(--y)}
 .home main{max-width:none;padding:0;gap:0}
-.wall{flex:1 1 0;min-height:236px;position:relative;background:radial-gradient(75% 95% at 50% 34%,#FFF6A6 0,#FEE500 62%,#F6DA00 100%)}
-.hang{position:absolute;inset:58px 0 44px;display:flex;justify-content:center;align-items:center}
-.frame{height:100%;max-width:84%;aspect-ratio:5/4;padding:9px;background:#fffdf6;border:6px solid #2b211a;border-radius:2px;box-shadow:inset 0 0 0 1px #d9cfb8,inset 0 2px 5px #0003,0 1px 0 #5a4636,0 22px 26px -10px #6b550099,0 8px 12px #6b550055}
-.frame img{height:100%}
+.wall{flex:1 1 0;min-height:180px;position:relative;background:#e9d9bd}.wall img{position:absolute;inset:0;width:100%;height:100%;object-position:50% 100%}
 .sheet{position:relative;margin-top:-22px;padding:22px 22px 4px;background:#fff;border-radius:24px 24px 0 0}
 .home h1{font-size:25px;line-height:1.3}
 .menu{display:flex;flex-direction:column;margin-top:8px}
@@ -90,11 +87,11 @@ footer{font-size:13px;line-height:1.7;color:var(--sub);background:var(--soft)}.h
 footer>div{max-width:1120px;padding-block:8px 14px;display:flex;flex-wrap:wrap;gap:0 16px;align-items:flex-start}footer details[open]{flex-basis:100%}
 .home footer>div{padding-block:0 2px}
 footer summary,footer a{min-height:44px;line-height:44px;cursor:pointer}footer nav{display:flex;flex-wrap:wrap;gap:0 16px}
-@media(max-height:610px){.home h1{font-size:22px}.sheet{padding-top:18px}.menu{margin-top:2px}.menu a{min-height:57px}.menu i{width:40px;height:40px}.hang{inset:54px 0 38px}}
+@media(max-height:610px){.home h1{font-size:22px}.sheet{padding-top:18px}.menu{margin-top:2px}.menu a{min-height:57px}.menu i{width:40px;height:40px}}
 @media(max-width:350px){.home h1{font-size:22px}footer>div{gap:0 10px}}
 @media(min-width:860px){
 h1{font-size:38px}main{gap:24px}
-.home main{flex-direction:row}.wall{flex:1.35 1 0}.hang{inset:12% 0 12%}.frame{height:auto;width:min(72%,640px);max-width:none;padding:18px;border-width:10px}
+.home main{flex-direction:row}.wall{flex:1.35 1 0}.wall img{object-position:50% 70%}
 .home header{max-width:none;padding:0 40px}
 .sheet{flex:1 1 0;max-width:600px;margin:0;border-radius:0;padding:40px 64px;display:flex;flex-direction:column;justify-content:center}.home h1{font-size:38px}.menu{margin-top:26px}.menu a{min-height:92px;gap:20px}.menu i{width:56px;height:56px}.menu b{font-size:22px}.menu small{font-size:16px}
 .room{margin:0;border-radius:20px;padding:56px;min-height:62vh}
@@ -127,7 +124,7 @@ export async function page({ title, body, back, step, wide, home, me, desc, img,
 <link rel="icon" href="/icon.svg"><style>${css()}</style>${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` : ''}</head>
 <body class="${home ? 'home' : ''}"><header>${left}${right}</header><main class="${wide ? 'wide' : ''}">${body}</main>
 <footer><div><details><summary>${cfg.trial ? '시험 운영 중 · ' : ''}사업자 정보</summary>디시전에스 · 대표 이덕희 · 사업자등록번호 666-45-01149<br>통신판매업신고 제2026-충북충주-0005호 · 충북 충주시 갱고개로 235-1, 3층<br>${SITE}는 통신판매중개자이며 그림 거래의 당사자가 아닙니다. 그림과 거래에 대한 책임은 판매한 작가에게 있습니다.</details><nav><a href="/terms">이용약관</a><a href="/privacy">개인정보처리방침</a></nav></div></footer><script>${JS}</script></body></html>`;
-  return new Response(html.replace(/ (href|src|action)="\/(?!\/)/g, ` $1="${cfg.prefix}/`), { status, headers: { 'content-type': 'text/html;charset=utf-8', 'content-security-policy': csp, 'x-content-type-options': 'nosniff', 'referrer-policy': 'same-origin', 'cache-control': 'no-store' } });
+  return new Response(html.replace(/ (href|src|srcset|action)="\/(?!\/)/g, ` $1="${cfg.prefix}/`), { status, headers: { 'content-type': 'text/html;charset=utf-8', 'content-security-policy': csp, 'x-content-type-options': 'nosniff', 'referrer-policy': 'same-origin', 'cache-control': 'no-store' } });
 }
 
 const V = (v, k) => esc(v?.[k]);
