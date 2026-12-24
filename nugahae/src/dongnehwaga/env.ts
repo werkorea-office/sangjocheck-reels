@@ -10,6 +10,8 @@ import { cfg } from "./view.js";
 const PREFIX = "/nugahae/dongnehwaga";
 cfg.prefix = PREFIX;
 cfg.trial = true;
+// 시험할 때만: 준비 중인 지역을 가입 받는 상태로 바꿔 본다. 실제로 열 때는 view.js의 CITIES에 stage를 적는다
+if (process.env.HANJUM_SOON) Object.assign(cfg, { stage: Object.fromEntries(process.env.HANJUM_SOON.split(",").map((k) => [k, "soon"])) });
 
 const SCHEMA = `
 create schema if not exists dongnehwaga;
@@ -57,6 +59,9 @@ create table if not exists bids (id text primary key, job_id text not null, arti
 create index if not exists bids_artist on bids(artist_id);
 create table if not exists visits (artist_id text not null, who text not null, created text not null, primary key (artist_id, who));
 alter table artists add column if not exists opened text not null default '';
+alter table artists add column if not exists city text not null default 'chungju';
+alter table jobs add column if not exists city text not null default 'chungju';
+create index if not exists artists_city on artists(city, state);
 update artists set code = md5(random()::text || id) where code = '';
 alter table works add column if not exists place text not null default '';
 update works set ho = substring(size from '([0-9]{1,3}) *호')::int where ho = -1 and size ~ '[0-9]{1,3} *호';
@@ -118,7 +123,7 @@ async function samples() {
 let ready: Promise<string> | undefined;
 async function prepare() {
   // 마지막에 더한 칸이 없으면 처음이거나 예전 모양이다. 모든 문장이 "없으면 만들기"라 다시 돌려도 자료는 그대로다
-  const [t] = await sql`select 1 as ok from information_schema.columns where table_schema = 'dongnehwaga' and table_name = 'artists' and column_name = 'opened'`;
+  const [t] = await sql`select 1 as ok from information_schema.columns where table_schema = 'dongnehwaga' and table_name = 'jobs' and column_name = 'city'`;
   if (!t) await sql.begin(async (tx) => { await tx`select pg_advisory_xact_lock(20261224)`; await tx.unsafe(SCHEMA); });
   await sql`insert into dongnehwaga.settings values ('pepper', ${randomBytes(24).toString("hex")}) on conflict do nothing`;
   await samples();

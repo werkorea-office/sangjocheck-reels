@@ -7,10 +7,24 @@ const logo = (h) => `<svg class="mark" height="${h}" viewBox="0 0 ${MARK_W} 102"
 export const cfg = { base: '', prefix: '', trial: false };
 export const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const won = (n) => `${Number(n).toLocaleString('ko-KR')}만 원`;
+// 지역. stage: open = 열림, soon = 가입을 받고 승인된 작가가 CITY_MIN명이 되면 저절로 열림, 없음 = 아직 계획만.
+// 새 지역을 시작할 때는 stage: 'soon' 하나만 적으면 된다. near는 가까운 순서로, 구매자에게 우리 지역 다음에 보여줄 차례다
+export const CITY_MIN = 5;
+export const CITIES = {
+  chungju: { n: '충주', full: '충주시', stage: 'open', near: ['wonju', 'cheongju', 'seoul', 'jeonju', 'busan', 'jeju'] },
+  wonju: { n: '원주', full: '원주시', near: ['chungju', 'seoul', 'cheongju', 'jeonju', 'busan', 'jeju'] },
+  cheongju: { n: '청주', full: '청주시', near: ['chungju', 'wonju', 'jeonju', 'seoul', 'busan', 'jeju'] },
+  jeonju: { n: '전주', full: '전주시', near: ['cheongju', 'chungju', 'seoul', 'wonju', 'busan', 'jeju'] },
+  seoul: { n: '서울', full: '서울시', near: ['wonju', 'chungju', 'cheongju', 'jeonju', 'busan', 'jeju'] },
+  busan: { n: '부산', full: '부산시', near: ['jeonju', 'cheongju', 'chungju', 'seoul', 'wonju', 'jeju'] },
+  jeju: { n: '제주', full: '제주시', near: ['busan', 'jeonju', 'seoul', 'cheongju', 'chungju', 'wonju'] },
+};
+export const stageOf = (k) => cfg.stage?.[k] ?? CITIES[k].stage ?? '';
+export const cityOf = (a) => (CITIES[a.city] || CITIES.chungju).n;
 // 작가가 활동하는 곳은 동네까지만 보여준다. 자세한 주소는 대표만 본다
-export const townOf = (a) => (a.town ? `충주 ${esc(a.town)}` : '충주');
-export const whereOf = (w) => w.place || (w.town && !w.home ? `충주 ${w.town} 작업실` : '작가와 만나서 정하기');
-export const OK = '<span class="ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.700 4.700L19 7.500"/></svg>충주 작가 확인</span>';
+export const townOf = (a) => `${cityOf(a)}${a.town ? ` ${esc(a.town)}` : ''}`;
+export const whereOf = (w) => w.place || (w.town && !w.home ? `${cityOf(w)} ${w.town} 작업실` : '작가와 만나서 정하기');
+export const okOf = (a) => `<span class="ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.700 4.700L19 7.500"/></svg>${cityOf(a)} 작가 확인</span>`;
 // 작품 종류. 벽에 거는 작품은 호수로 고른다. 놓는 작품은 종류로 고르고 같은 것을 여러 점 팔 수 있다
 export const KIND = { paint: '그림', photo: '사진', letter: '서예', pottery: '도자기', craft: '공예', statue: '조각' };
 // 정식 작가: 한 분야라도 이만큼 올리면(팔린 작품 포함) 된다. 만드는 데 걸리는 시간이 달라 분야마다 다르다
@@ -199,7 +213,7 @@ const css = () => CSS.replace(/url\(\//g, `url(${cfg.prefix}/`);
 const hash = async (t) => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))));
 let csp;
 
-export async function page({ title, body, back, step, wide, home, me, desc, img, url, index = false, status = 200, ld, share, nav = true }) {
+export async function page({ title, body, back, step, wide, home, me, desc, img, url, index = false, status = 200, ld, share, nav = true, cookie }) {
   csp ||= `default-src 'none'; style-src 'sha256-${await hash(css())}'; script-src 'sha256-${await hash(JS)}'; img-src 'self' blob:; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`;
   const d = desc || '우리지역 작가가 직접 만든 작품을 수수료 없이 작가에게 바로 사는 곳입니다.';
   // 연락처나 비밀번호를 적는 화면에서는 아래 메뉴를 감춘다(자판과 겹치지 않게)
@@ -213,7 +227,7 @@ export async function page({ title, body, back, step, wide, home, me, desc, img,
 <link rel="icon" href="/icon.svg?3"><style>${css()}</style>${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` : ''}</head>
 <body class="${home ? 'home' : ''} ${dock ? 'docked' : ''}" data-seen="${cfg.prefix}/seen"><header>${left}${right}</header><main class="${wide ? 'wide' : ''}">${body}${wide && back ? `<a class="end" href="${back}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>이전</a>` : ''}</main>
 <footer><div><details><summary>사업자 정보</summary>디시전에스 · 대표 이덕희 · 사업자등록번호 666-45-01149<br>통신판매업신고 제2026-충북충주-0005호 · 충북 충주시 갱고개로 235-1, 3층<br>이 사이트는 통신판매중개자이며 작품 거래의 당사자가 아닙니다. 작품과 거래에 대한 책임은 판매한 작가에게 있습니다.</details><nav><a href="/terms">이용약관</a><a href="/privacy">개인정보처리방침</a></nav></div></footer>${dock ? `<nav class="dock" aria-label="아래 메뉴"><a href="/art">${ico('art')}작품</a><a href="/shop">${ico('shop')}가게</a><button type="button" class="share" data-hub><i>${ico('share')}</i>초대·공유</button><a href="/artists">${ico('people')}작가</a><a href="/me">${ico('me')}내 페이지</a></nav>` : ''}${dock ? `<dialog id="hub" aria-label="초대와 공유"><h2>누구에게 보낼까요?</h2><div class="two-cards">${['artist', 'friend'].map((k) => shareBtn({ url: cfg.base + CARD[k].path, title: CARD[k].title, text: CARD[k].text }, `<img src="/card/${k}-s.jpg?5" width="240" height="300" alt=""><b>${k === 'artist' ? '작가에게' : '지인에게'}</b>`, 'mini-card')).join('')}</div>${shareBtn({ url: url || `${cfg.base}/`, title: title || `${SITE} - ${TAG}`, text: desc || '우리지역 작가의 그림, 도자기, 조각을 작가에게 바로 만나보세요.', ...share }, '지금 보는 화면 보내기', 'go')}<a class="text" href="/card">카드 크게 보기</a><button class="text" data-close>닫기</button></dialog>` : ''}<dialog id="send" aria-label="공유하기"><h2>공유하기</h2><p>주소를 복사해 카카오톡 대화방에 붙여 넣으세요.</p><button class="go" data-copy>주소 복사하기</button><a class="pick" data-sms href="sms:"><span>문자로 보내기</span><span>${CHEV}</span></a><button class="text" data-close>닫기</button></dialog><script>${JS}</script></body></html>`;
-  return new Response(html.replace(/ (href|src|srcset|action|formaction)="\/(?!\/)/g, ` $1="${cfg.prefix}/`), { status, headers: { 'content-type': 'text/html;charset=utf-8', 'content-security-policy': csp, 'x-content-type-options': 'nosniff', 'referrer-policy': 'same-origin', 'cache-control': 'no-store' } });
+  return new Response(html.replace(/ (href|src|srcset|action|formaction)="\/(?!\/)/g, ` $1="${cfg.prefix}/`), { status, headers: { 'content-type': 'text/html;charset=utf-8', 'content-security-policy': csp, 'x-content-type-options': 'nosniff', 'referrer-policy': 'same-origin', 'cache-control': 'no-store', ...(cookie ? { 'set-cookie': cookie } : {}) } });
 }
 
 const steps = (t) => { const [a, b] = t.split(' / ').map(Number); return `<span class="steps" role="img" aria-label="${b}단계 중 ${a}단계">${Array.from({ length: b }, (_, i) => `<i class="${i < a ? 'on' : ''}"></i>`).join('')}<b>${a}/${b}</b></span>`; };
@@ -263,7 +277,7 @@ export const card = (w, href = `/art/${w.id}`, rent = false) => `<a class="card"
 const way = (name, w, t, n, on) => `<label class="way ${name}"><input type="checkbox" name="${name}" value="${w.id}" ${on ? 'checked' : ''}><span>${t}</span><b>${n}</b></label>`;
 export const pickCard = (w, on) => `<div class="card"><button class="look" formaction="/shop/${w.id}" aria-label="${esc(w.title)} 크게 보기"><span class="pic ${isWall(w.kind) ? '' : 'full'}"><img src="/img/${w.img}" alt="" loading="lazy"></span>${isSample(w.id) ? '<span class="tag s">견본</span>' : ''}<strong>${esc(w.title)}</strong><small>${about(w)}</small></button>${way('b', w, '살래요', won(w.won), on === 'b')}${w.rent ? way('w', w, '빌릴래요', `월 ${won(w.rent)}`, on === 'w') : ''}</div>`;
 export const face = (a) => (a.photo ? `<img class="face" src="/img/${a.photo}" alt="">` : `<span class="face" aria-hidden="true">${esc([...a.name][0])}</span>`);
-export const profile = (a, works, link, cheer = '') => `<div class="who">${face(a)}<div><h1>${esc(a.name)}</h1><p>${townOf(a)}</p>${a.state === 'on' && !isSample(a.id) ? `<p class="marks">${OK}${grade(works).full ? '<span class="ok full">정식 작가</span>' : ''}</p>` : ''}</div></div>${a.intro ? `<p class="say">${esc(a.intro)}</p>` : ''}${cheer}${works.length ? `<h2>작품 ${works.length}점</h2>` : ''}<div class="grid">${works.map((w) => card(w, link?.(w))).join('')}</div>`;
+export const profile = (a, works, link, cheer = '') => `<div class="who">${face(a)}<div><h1>${esc(a.name)}</h1><p>${townOf(a)}</p>${a.state === 'on' && !isSample(a.id) ? `<p class="marks">${okOf(a)}${grade(works).full ? '<span class="ok full">정식 작가</span>' : ''}</p>` : ''}</div></div>${a.intro ? `<p class="say">${esc(a.intro)}</p>` : ''}${cheer}${works.length ? `<h2>작품 ${works.length}점</h2>` : ''}<div class="grid">${works.map((w) => card(w, link?.(w))).join('')}</div>`;
 export const agree = `<label class="chk"><input type="checkbox" name="agree" value="1" required><span><a href="/privacy" target="_blank">개인정보 수집</a>에 동의합니다 (필수)</span></label>`;
 // 직거래 안내: 구매자가 사진만 보고 돈을 보내는 일이 없도록, 사는 길목마다 같은 말로 보여준다
 export const SAFE = '<section class="safe"><b><strong class="hot">꼭 실물을 보고</strong> 결정하세요</b><ol><li>작가와 통화합니다</li><li>만나서 작품을 직접 봅니다</li><li><span>마음에 들면 <strong class="hot">그때</strong> 값을 치릅니다</span></li></ol><p><strong class="hot">작품을 보기 전에는 돈을 보내지 마세요.</strong> 사고파는 일은 <strong class="good">작가와 구매자의 직거래</strong>이며, 한점은 두 분을 이어드릴 뿐 거래에 관여하지 않습니다.</p></section>';
