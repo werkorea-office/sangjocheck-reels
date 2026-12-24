@@ -4,3 +4,4 @@
 - 상조체크 sangjocheck.co.kr/nugahae 로 연결(rewrite)
 - 2026-12-14 ANTHROPIC_API_KEY 등록(종이 당번표 사진으로 만들기 활성화)
 - 2026-12-14 AI 키 교체
+- 2026-12-24 동네화가 시험판: /nugahae/dongnehwaga (src/dongnehwaga, DB는 dongnehwaga 스키마, 표는 처음 열 때 저절로 만들어짐, 관리자 비밀번호는 OPS_PASSWORD)
