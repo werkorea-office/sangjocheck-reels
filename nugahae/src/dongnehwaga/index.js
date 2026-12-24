@@ -1,4 +1,4 @@
-import { cfg, FEE, isSample, pickCard, HO, hoOf, hoLabel, hoSize, face, page, esc, won, PLAN, SITE, phoneText, err, field, tel, photo, go, row, menu, card, profile, agree, done } from './view.js';
+import { KIND, isWall, stepper, cfg, FEE, isSample, pickCard, HO, hoOf, hoLabel, hoSize, face, page, esc, won, PLAN, SITE, phoneText, err, field, tel, photo, go, row, menu, card, profile, agree, done } from './view.js';
 import { TERMS, PRIVACY } from './docs.js';
 
 const enc = new TextEncoder();
@@ -11,7 +11,7 @@ const today = () => kst().slice(0, 10);
 const addMonths = (day, m) => { const d = new Date(day + 'T00:00:00Z'), k = d.getUTCDate(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + m); d.setUTCDate(Math.min(k, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate())); return d.toISOString().slice(0, 10); };
 const same = (a, b) => { if (a.length !== b.length) return false; let x = 0; for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i); return x === 0; };
 const FREE = 30; // 6개월 무료 창립회원 수
-const LIMIT = 20; // 생활예술인 그림 수
+const LIMIT = 20; // 생활예술인 작품 수
 // 손님에게 보이는 작가. 견본은 시험 운영에서만 보인다
 const OPEN = { toString: () => `a.state = 'on' AND a.until >= ?${cfg.trial ? '' : " AND a.id NOT LIKE 'sample%'"}` };
 const REAL_FIRST = "CASE WHEN w.id LIKE 'sample%' THEN 1 ELSE 0 END";
@@ -75,43 +75,49 @@ const form = (path, show, save) => {
 };
 
 // ───────── 손님
-on('GET', '/', (c) => page({ home: true, me: c.artist, index: true, url: c.base + '/', img: c.base + '/share.jpg', body: `<div class="wall"><picture><source media="(min-width:860px)" srcset="/home-wide.jpg"><source media="(min-height:690px)" srcset="/home-tall.jpg"><img src="/home.jpg" alt="동네 미술장터에서 작가가 손님에게 액자에 담긴 그림을 건네며 함께 웃는 그림"></picture></div><div class="sheet"><h1>우리지역 작가의 그림,<br>어떻게 도와드릴까요?</h1><nav class="menu" aria-label="할 일 고르기">${menu('/art', 'art', '그림을 사고 싶어요', '작가에게 바로, 수수료 0원')}${menu('/shop', 'shop', '가게에 걸고 싶어요', '작가의 원화로 달라지는 우리 가게')}${menu(c.artist ? '/me' : '/join', 'brush', '저는 그림을 그려요', '내 그림을 직접 올리고 팔기')}</nav></div>` }));
+on('GET', '/', (c) => page({ home: true, me: c.artist, index: true, url: c.base + '/', img: c.base + '/share.jpg', body: `<div class="wall"><picture><source media="(min-width:860px)" srcset="/home-wide.jpg"><source media="(min-height:690px)" srcset="/home-tall.jpg"><img src="/home.jpg" alt="동네 미술장터에서 작가가 손님에게 액자에 담긴 그림을 건네며 함께 웃는 모습"></picture></div><div class="sheet"><h1>우리지역 작가의 작품,<br>어떻게 도와드릴까요?</h1><nav class="menu" aria-label="할 일 고르기">${menu('/art', 'art', '작품을 사고 싶어요', '작가에게 바로, 수수료 0원')}${menu('/shop', 'shop', '가게에 걸고 싶어요', '작가의 원작로 달라지는 우리 가게')}${menu(c.artist ? '/me' : '/join', 'brush', '저는 작가예요', '내 작품을 직접 올리고 팔기')}</nav></div>` }));
 
 // 고른 크기들: ?ho=10&ho=20. 있는 크기만 보여주므로 골랐는데 비는 일이 없다.
 const picked = (c) => [...new Set(c.url.searchParams.getAll('ho').filter((x) => /^-?\d{1,3}$/.test(x)).map(Number))].slice(0, 30);
-const query = (hos, p) => { const q = [...hos.map((h) => `ho=${h}`), ...(p > 1 ? [`p=${p}`] : [])].join('&'); return q ? `?${q}` : ''; };
-const sizesOf = async (c, rent) => (await c.db.prepare(`SELECT w.ho, COUNT(*) n FROM works w JOIN artists a ON a.id = w.artist_id WHERE ${OPEN} AND w.state = 'on'${rent ? ' AND w.rent > 0' : ''} GROUP BY w.ho ORDER BY CASE WHEN w.ho < 0 THEN 999 ELSE w.ho END`).bind(today()).all()).results;
-async function listing(c, rent, hos, p, n) {
-  const where = `${rent ? " AND w.state = 'on' AND w.rent > 0" : ''}${hos.length ? ` AND w.ho IN (${hos.map(() => '?').join(', ')})` : ''}`;
-  const { results } = await c.db.prepare(`SELECT w.*, a.name artist FROM works w JOIN artists a ON a.id = w.artist_id WHERE ${OPEN}${where} ORDER BY ${REAL_FIRST}, CASE WHEN w.state = 'sold' THEN 1 ELSE 0 END, w.created DESC LIMIT ? OFFSET ?`).bind(today(), ...hos, n + 1, (p - 1) * n).all();
+const query = (hos, p, k) => { const q = [...(k ? [`k=${k}`] : []), ...hos.map((h) => `ho=${h}`), ...(p > 1 ? [`p=${p}`] : [])].join('&'); return q ? `?${q}` : ''; };
+const sizesOf = async (c, rent, k) => (await c.db.prepare(`SELECT w.ho, COUNT(*) n FROM works w JOIN artists a ON a.id = w.artist_id WHERE ${OPEN} AND w.state = 'on' AND w.kind IN ('paint', 'photo', 'letter')${rent ? ' AND w.rent > 0' : ''}${k ? ' AND w.kind = ?' : ''} GROUP BY w.ho ORDER BY CASE WHEN w.ho < 0 THEN 999 ELSE w.ho END`).bind(today(), ...(k ? [k] : [])).all()).results;
+async function listing(c, rent, hos, p, n, k) {
+  const where = `${rent ? " AND w.state = 'on' AND w.rent > 0" : ''}${k ? ' AND w.kind = ?' : ''}${hos.length ? ` AND w.kind IN ('paint', 'photo', 'letter') AND w.ho IN (${hos.map(() => '?').join(', ')})` : ''}`;
+  const { results } = await c.db.prepare(`SELECT w.*, a.name artist FROM works w JOIN artists a ON a.id = w.artist_id WHERE ${OPEN}${where} ORDER BY ${REAL_FIRST}, CASE WHEN w.state = 'sold' THEN 1 ELSE 0 END, w.created DESC LIMIT ? OFFSET ?`).bind(today(), ...(k ? [k] : []), ...hos, n + 1, (p - 1) * n).all();
   return { list: results.slice(0, n), more: results.length > n };
 }
-const chips = (path, sizes, hos) => (sizes.length > 1 ? `<nav class="chips" aria-label="크기로 고르기 (여러 개 고를 수 있습니다)"><a class="chip" href="${path}" ${hos.length ? '' : 'aria-current="true"'}>모두<small>전체 크기</small></a>${[...sizes].sort((a, b) => hos.includes(b.ho) - hos.includes(a.ho)).map((x) => { const on = hos.includes(x.ho); return `<a class="chip" href="${path}${query(on ? hos.filter((h) => h !== x.ho) : [...hos, x.ho])}" ${on ? 'aria-current="true"' : ''}>${hoLabel(x.ho)}<small>${hoSize(x.ho) || '&nbsp;'}</small></a>`; }).join('')}</nav>` : '');
-const tabs = (artist) => `<nav class="tabs" aria-label="보는 방법"><a href="/art" ${artist ? '' : 'aria-current="page"'}>크기로 보기</a><a href="/artists" ${artist ? 'aria-current="page"' : ''}>작가로 찾기</a></nav>`;
+const chips = (sizes, hos, k) => (sizes.length > 1 ? `<nav class="chips" aria-label="크기로 고르기 (여러 개 고를 수 있습니다)"><a class="chip" href="/art${query([], 1, k)}" ${hos.length ? '' : 'aria-current="true"'}>모두<small>전체 크기</small></a>${[...sizes].sort((a, b) => hos.includes(b.ho) - hos.includes(a.ho)).map((x) => { const on = hos.includes(x.ho); return `<a class="chip" href="/art${query(on ? hos.filter((h) => h !== x.ho) : [...hos, x.ho], 1, k)}" ${on ? 'aria-current="true"' : ''}>${hoLabel(x.ho)}<small>${hoSize(x.ho) || '&nbsp;'}</small></a>`; }).join('')}</nav>` : '');
+const kindsOf = async (c) => { const has = new Set((await c.db.prepare(`SELECT DISTINCT w.kind FROM works w JOIN artists a ON a.id = w.artist_id WHERE ${OPEN}`).bind(today()).all()).results.map((x) => x.kind)); return Object.keys(KIND).filter((k) => has.has(k)); };
+const kindNav = (kinds, k) => (kinds.length > 1 ? `<nav class="kinds" aria-label="종류로 고르기">${[['', '모두'], ...kinds.map((x) => [x, KIND[x]])].map(([x, t]) => `<a class="chip" href="/art${query([], 1, x)}" ${x === k ? 'aria-current="true"' : ''}>${t}</a>`).join('')}</nav>` : '');
+const tabs = (artist) => `<nav class="tabs" aria-label="보는 방법"><a href="/art" ${artist ? '' : 'aria-current="page"'}>작품 보기</a><a href="/artists" ${artist ? 'aria-current="page"' : ''}>작가로 찾기</a></nav>`;
 const pageNo = (c) => Math.max(1, Math.min(500, +c.url.searchParams.get('p') || 1));
 
 on('GET', '/art', async (c) => {
-  const p = pageNo(c), hos = picked(c), [sizes, { list, more }] = await Promise.all([sizesOf(c), listing(c, false, hos, p, 24)]);
-  return page({ title: '그림 고르기', wide: true, back: p > 1 ? `/art${query(hos, p - 1)}` : '/', step: '1 / 3', index: p === 1 && !hos.length, url: c.base + '/art', body: list.length ? `<h1>마음에 드는 그림을 눌러주세요</h1>${tabs(false)}${chips('/art', sizes, hos)}<div class="grid">${list.map((w) => card(w)).join('')}</div>${more ? `<a class="pick" href="/art${query(hos, p + 1)}"><span>그림 더 보기</span><span>→</span></a>` : ''}` : hos.length || p > 1 ? `<h1>고르신 크기의 그림이 모두 나갔습니다</h1><a class="go" href="/art">모든 크기 보기</a>` : `<h1>첫 전시를 준비하고 있습니다</h1><p>곧 우리지역 작가의 그림이 걸립니다.</p><a class="go dark" href="/">처음으로</a>` });
+  const p = pageNo(c), hos = picked(c), kinds = await kindsOf(c), ask = c.url.searchParams.get('k') || '', k = kinds.includes(ask) ? ask : '';
+  // 크기는 벽에 거는 작품 한 종류를 골랐을 때만 묻는다
+  const by = k || (kinds.length === 1 ? kinds[0] : ''), [sizes, { list, more }] = await Promise.all([isWall(by) ? sizesOf(c, false, by) : [], listing(c, false, hos, p, 24, k)]);
+  return page({ title: k ? `${KIND[k]} 고르기` : '작품 고르기', wide: true, back: p > 1 ? `/art${query(hos, p - 1, k)}` : '/', step: '1 / 3', index: p === 1 && !hos.length, url: c.base + '/art' + query([], 1, k), body: list.length ? `<h1>마음에 드는 작품을 눌러주세요</h1>${tabs(false)}${kindNav(kinds, k)}${chips(sizes, hos, k)}<div class="grid">${list.map((w) => card(w)).join('')}</div>${more ? `<a class="pick" href="/art${query(hos, p + 1, k)}"><span>작품 더 보기</span><span>→</span></a>` : ''}` : hos.length || p > 1 ? `<h1>고르신 크기의 작품이 모두 나갔습니다</h1><a class="go" href="/art">모든 작품 보기</a>` : `<h1>첫 전시를 준비하고 있습니다</h1><p>곧 우리지역 작가의 작품이 올라옵니다.</p><a class="go dark" href="/">처음으로</a>` });
 });
 on('GET', '/artists', async (c) => {
   const q = (c.url.searchParams.get('q') || '').trim().slice(0, 20), like = `%${q.toLowerCase().replace(/\s+/g, '').replace(/[\\%_]/g, '\\$&')}%`;
   const { results } = await c.db.prepare(`SELECT a.id, a.name, a.photo, a.plan, (SELECT COUNT(*) FROM works WHERE artist_id = a.id) n FROM artists a WHERE ${OPEN} AND LOWER(REPLACE(a.name, ' ', '')) LIKE ? ESCAPE '\\' ORDER BY CASE WHEN a.id LIKE 'sample%' THEN 1 ELSE 0 END, a.name LIMIT 200`).bind(today(), like).all();
-  return page({ title: '작가 찾기', wide: true, back: '/', step: '1 / 3', index: !q, url: c.base + '/artists', body: `<h1>어떤 작가를 찾으세요?</h1>${tabs(true)}<form class="find" action="/artists" role="search"><input type="search" name="q" value="${esc(q)}" maxlength="20" placeholder="작가 이름" aria-label="작가 이름" enterkeyhint="search"><button class="go">찾기</button></form>${results.length ? `<div>${results.map((a) => `<a class="man" href="/artist/${a.id}">${face(a)}<span><b>${esc(a.name)}</b><span class="sub">${PLAN[a.plan][0]}</span></span><span>그림 ${a.n}점</span></a>`).join('')}</div>` : `<p>${q ? `‘${esc(q)}’ 작가를 찾지 못했습니다. 이름 일부만 적어보세요.` : '아직 작가가 없습니다.'}</p>${q ? '<a class="text" href="/artists">모든 작가 보기</a>' : ''}`}` });
+  const made = {}; for (const x of results.length ? (await c.db.prepare(`SELECT DISTINCT w.artist_id, w.kind FROM works w JOIN artists a ON a.id = w.artist_id WHERE ${OPEN}`).bind(today()).all()).results : []) (made[x.artist_id] ||= []).push(x.kind);
+  return page({ title: '작가 찾기', wide: true, back: '/', step: '1 / 3', index: !q, url: c.base + '/artists', body: `<h1>어떤 작가를 찾으세요?</h1>${tabs(true)}<form class="find" action="/artists" role="search"><input type="search" name="q" value="${esc(q)}" maxlength="20" placeholder="작가 이름" aria-label="작가 이름" enterkeyhint="search"><button class="go">찾기</button></form>${results.length ? `<div>${results.map((a) => `<a class="man" href="/artist/${a.id}">${face(a)}<span><b>${esc(a.name)}</b><span class="sub">${PLAN[a.plan][0]}${made[a.id] ? ` · ${Object.keys(KIND).filter((k) => made[a.id].includes(k)).map((k) => KIND[k]).join(', ')}` : ''}</span></span><span>작품 ${a.n}점</span></a>`).join('')}</div>` : `<p>${q ? `‘${esc(q)}’ 작가를 찾지 못했습니다. 이름 일부만 적어보세요.` : '아직 작가가 없습니다.'}</p>${q ? '<a class="text" href="/artists">모든 작가 보기</a>' : ''}`}` });
 });
 on('GET', '/art/:id', async (c, id) => {
   const w = await openWork(c, id); if (!w) return missing(c);
   const img = `${c.base}/img/${w.img}`, url = `${c.base}/art/${id}`, desc = `${w.artist} 작가 · ${w.size} · ${won(w.won)}`;
   return page({ title: w.title, wide: true, back: '/art', step: '2 / 3', index: true, url, img, desc, ld: { '@context': 'https://schema.org', '@type': ['VisualArtwork', 'Product'], name: w.title, image: img, url, size: w.size, artMedium: w.material || undefined, creator: { '@type': 'Person', name: w.artist, url: `${c.base}/artist/${w.artist_id}` }, offers: { '@type': 'Offer', price: w.won * 10000, priceCurrency: 'KRW', availability: `https://schema.org/${w.state === 'sold' ? 'SoldOut' : 'InStock'}` } },
-    body: `<div class="two"><div class="room"><img class="big" src="/img/${w.img}" alt="${esc(w.title)}"></div><div class="col"><div><h1>${esc(w.title)}</h1><p>${esc([w.size, w.material].filter(Boolean).join(' · '))}</p></div>${isSample(id) ? '<p class="note"><b>견본 그림입니다.</b> 우리지역 작가의 그림이 올라오기 전까지 보여드립니다.</p>' : ''}<p class="won">${won(w.won)}</p>${w.state === 'sold' ? '<p class="go dark">판매된 그림입니다</p>' : `<a class="go" href="/art/${id}/ask">이 그림 살래요</a>`}${row(`/artist/${w.artist_id}`, esc(w.artist), '작가 소개 보기')}${w.state === 'on' && w.rent ? row(`/shop/${id}`, '가게에 걸기', `월 ${won(w.rent)}`) : ''}<p class="sub">작가에게 직접 삽니다. 이 사이트는 연결만 해드리고 거래 당사자는 아닙니다.</p></div></div>` });
+    body: `<div class="two"><div class="room ${isWall(w.kind) ? '' : 'full'}"><img class="big" src="/img/${w.img}" alt="${esc(w.title)}"></div><div class="col"><div><h1>${esc(w.title)}</h1><p>${esc([w.kind === 'paint' ? '' : KIND[w.kind], w.size, w.material].filter(Boolean).join(' · '))}</p></div>${isSample(id) ? '<p class="note"><b>견본 작품입니다.</b> 우리지역 작가의 작품이 올라오기 전까지 보여드립니다.</p>' : ''}<p class="won">${w.stock > 1 ? '한 점 ' : ''}${won(w.won)}</p>${w.state === 'sold' ? '<p class="go dark">판매된 작품입니다</p>' : `${w.stock > 1 ? `<form class="buy" action="/art/${id}/ask"><div class="many"><span>몇 점 사시겠어요?<small>지금 ${w.stock}점 있습니다</small></span>${stepper('n', 1, esc(w.title), 1, w.stock)}</div>${go('이 작품 살래요')}</form>` : `<a class="go" href="/art/${id}/ask">이 작품 살래요</a>`}`}${row(`/artist/${w.artist_id}`, esc(w.artist), '작가 소개 보기')}${w.state === 'on' && w.rent ? row(`/shop/${id}`, '가게에 걸기', `월 ${won(w.rent)}`) : ''}<p class="sub">작가에게 직접 삽니다. 이 사이트는 연결만 해드리고 거래 당사자는 아닙니다.</p></div></div>` });
 });
+const many = (c, w) => Math.max(1, Math.min(w.stock, Math.floor(+c.url.searchParams.get('n')) || 1));
 form('/art/:id/ask', async (c, v, e, id) => {
   const w = await openWork(c, id); if (!w || w.state === 'sold') return missing(c);
-  return page({ title: '구매 문의', back: `/art/${id}`, step: '3 / 3', body: `<h1>전화번호를 남겨주세요</h1><div class="mini"><img src="/img/${w.img}" alt=""><span><b>${esc(w.title)}</b><br>${won(w.won)}</span></div>${isSample(id) ? TRY : ''}${err(e)}<form method="post">${tel(v)}${agree}${go('작가에게 전화 부탁하기')}</form>${w.show_phone ? `<a class="pick" href="tel:${w.phone}"><span>바로 전화하기<small>${phoneText(w.phone)}</small></span><span>→</span></a>` : ''}` });
+  return page({ title: '구매 문의', back: `/art/${id}`, step: '3 / 3', body: `<h1>전화번호를 남겨주세요</h1><div class="mini"><img src="/img/${w.img}" alt=""><span><b>${esc(w.title)}${many(c, w) > 1 ? ` ${many(c, w)}점` : ''}</b><br>${won(w.won * many(c, w))}</span></div>${isSample(id) ? TRY : ''}${err(e)}<form method="post">${tel(v)}${agree}${go('작가에게 전화 부탁하기')}</form>${w.show_phone ? `<a class="pick" href="tel:${w.phone}"><span>바로 전화하기<small>${phoneText(w.phone)}</small></span><span>→</span></a>` : ''}` });
 }, async (c, f, id) => {
   const w = await openWork(c, id); if (!w || w.state === 'sold') return missing(c);
   const p = phone(f); consent(f); if (isSample(id)) return to('/done/buy'); await limit(c, `ask|${c.ip}`, 10, 3600);
-  await c.db.prepare("INSERT INTO asks (id, kind, work_id, artist_id, what, phone, created) VALUES (?, 'buy', ?, ?, ?, ?, ?)").bind(rid(), id, w.artist_id, `${w.title} (${won(w.won)})`, p, kst()).run();
+  await c.db.prepare("INSERT INTO asks (id, kind, work_id, artist_id, what, phone, created) VALUES (?, 'buy', ?, ?, ?, ?, ?)").bind(rid(), id, w.artist_id, `${w.title}${many(c, w) > 1 ? ` ${many(c, w)}점` : ''} (${won(w.won * many(c, w))})`, p, kst()).run();
   return to('/done/buy');
 });
 on('GET', '/artist/:id', async (c, id) => {
@@ -121,25 +127,25 @@ on('GET', '/artist/:id', async (c, id) => {
 });
 
 // ───────── 가게
-// 빌리는 값은 작가가 그림마다 정한다. 빌려주기로 한 그림만 나온다.
+// 빌리는 값은 작가가 작품마다 정한다. 빌려주기로 한 작품만 나온다.
 const rentWork = async (c, id) => { const w = await openWork(c, id); return w && w.state === 'on' && w.rent > 0 ? w : null; };
-const TRY = '<p class="note"><b>견본 그림입니다.</b> 끝까지 눌러보실 수 있지만 번호는 저장되지 않습니다.</p>';
-// 가게: 크기마다 몇 점(q10=2) → 그림 여러 점 고르기(w=…) → 한 번에 신청. 고른 것은 모두 주소에 담아 이어간다
+const TRY = '<p class="note"><b>견본 작품입니다.</b> 끝까지 눌러보실 수 있지만 번호는 저장되지 않습니다.</p>';
+// 가게: 크기마다 몇 점(q10=2) → 작품 여러 점 고르기(w=…) → 한 번에 신청. 고른 것은 모두 주소에 담아 이어간다
 const wanted = (c) => [...c.url.searchParams].flatMap(([k, n]) => { const h = /^q(-?\d{1,3})$/.exec(k); return h && +n > 0 ? [[+h[1], Math.min(9, Math.floor(+n))]] : []; }).slice(0, 30);
 const chosen = async (c) => (await Promise.all([...new Set(c.url.searchParams.getAll('w').filter((x) => /^\w{1,40}$/.test(x)))].slice(0, 20).map((id) => rentWork(c, id)))).filter(Boolean);
 const keep = (want, works, extra = []) => { const q = [...want.map(([h, n]) => `q${h}=${n}`), ...works.map((w) => `w=${w.id}`), ...extra].join('&'); return q ? `?${q}` : ''; };
 on('GET', '/shop', async (c) => {
   const sizes = await sizesOf(c, true), want = new Map(wanted(c));
-  return page({ title: '가게에 그림 걸기', back: '/', step: '1 / 3', index: true, url: c.base + '/shop', desc: '우리지역 작가의 원화를 가게에 거는 곳입니다. 빌리는 값은 작가가 직접 정합니다.', body: sizes.length ? `<div><h1>어떤 크기를 몇 점 걸까요?</h1><p class="sub">여러 크기를 함께 고르셔도 됩니다.</p></div><form action="/shop/list"><div class="sizes">${sizes.map((x) => { const name = hoSize(x.ho) ? `${hoSize(x.ho)} = ${x.ho}호` : hoLabel(x.ho); return `<div class="size"><span><b>${name}</b>지금 ${x.n}점 있음</span><span class="step"><button type="button" data-by="-1" aria-label="${name} 한 점 빼기">−</button><input name="q${x.ho}" value="${want.get(x.ho) ?? 0}" inputmode="numeric" maxlength="1" aria-label="${name} 몇 점"><button type="button" data-by="1" aria-label="${name} 한 점 더하기">+</button></span></div>`; }).join('')}</div>${go('그림 보러 가기')}</form>` : `<h1>첫 전시를 준비하고 있습니다</h1><p>곧 가게에 걸 수 있는 그림이 올라옵니다.</p><a class="go dark" href="/">처음으로</a>` });
+  return page({ title: '가게에 작품 걸기', back: '/', step: '1 / 3', index: true, url: c.base + '/shop', desc: '우리지역 작가의 원작를 가게에 거는 곳입니다. 빌리는 값은 작가가 직접 정합니다.', body: sizes.length ? `<div><h1>어떤 크기를 몇 점 걸까요?</h1><p class="sub">여러 크기를 함께 고르셔도 됩니다.</p></div><form action="/shop/list"><div class="sizes">${sizes.map((x) => { const name = hoSize(x.ho) ? `${hoSize(x.ho)} = ${x.ho}호` : hoLabel(x.ho); return `<div class="size"><span><b>${name}</b>지금 ${x.n}점 있음</span>${stepper(`q${x.ho}`, want.get(x.ho) ?? 0, name)}</div>`; }).join('')}</div>${go('작품 보러 가기')}</form>` : `<h1>첫 전시를 준비하고 있습니다</h1><p>곧 가게에 걸 수 있는 작품이 올라옵니다.</p><a class="go dark" href="/">처음으로</a>` });
 });
 on('GET', '/shop/list', async (c) => {
   const p = pageNo(c), want = wanted(c), hos = want.map(([h]) => h), [sizes, { list, more }, mine] = await Promise.all([sizesOf(c, true), listing(c, true, hos, p, 24), chosen(c)]);
   if (!list.length) return to(p > 1 || hos.length ? '/shop/list' : '/shop');
-  // 추천: 고른 크기와 가장 가까운 크기의 그림
+  // 추천: 고른 크기와 가장 가까운 크기의 작품
   const near = !hos.length ? [] : sizes.map((x) => x.ho).filter((h) => h >= 0 && !hos.includes(h)).sort((a, b) => Math.min(...hos.map((h) => Math.abs(h - a))) - Math.min(...hos.map((h) => Math.abs(h - b)))).slice(0, 3);
   const also = p === 1 && near.length ? (await listing(c, true, near, 1, 4)).list : [], shown = [...list, ...also].map((w) => w.id), on = new Set(mine.map((w) => w.id)), tile = (w) => pickCard(w, on.has(w.id));
   const short = want.map(([h, n]) => [h, n, sizes.find((x) => x.ho === h)?.n ?? 0]).filter(([, n, has]) => has < n);
-  return page({ title: '가게에 걸 그림', wide: true, back: p > 1 ? `/shop/list${keep(want, mine, [`p=${p - 1}`])}` : `/shop${keep(want, [])}`, step: '2 / 3', body: `<div><h1>걸고 싶은 그림을 눌러주세요</h1><p class="sub">${want.length ? `찾으시는 그림: ${want.map(([h, n]) => `${hoLabel(h)} ${n}점`).join(', ')}` : '여러 점을 고르셔도 됩니다.'}</p></div>${short.length ? `<p class="note">${short.map(([h, , has]) => `${hoLabel(h)} 그림은 지금 ${has}점`).join(', ')} 있습니다.${also.length ? ' 아래 비슷한 크기에서 더 골라보세요.' : ''}</p>` : ''}<form action="/shop/ask" class="choose"><input type="hidden" name="l" value="1">${want.map(([h, n]) => `<input type="hidden" name="q${h}" value="${n}">`).join('')}${mine.filter((w) => !shown.includes(w.id)).map((w) => `<input type="hidden" name="w" value="${w.id}" data-won="${w.rent}">`).join('')}<div class="grid">${list.map(tile).join('')}</div>${more ? `<button class="pick" formaction="/shop/list" name="p" value="${p + 1}"><span>그림 더 보기</span><span>→</span></button>` : ''}${also.length ? `<h2>비슷한 크기로 이런 그림도 어울립니다</h2><div class="grid">${also.map(tile).join('')}</div>` : ''}<button class="go stick">고른 그림 신청하기</button></form>` });
+  return page({ title: '가게에 걸 작품', wide: true, back: p > 1 ? `/shop/list${keep(want, mine, [`p=${p - 1}`])}` : `/shop${keep(want, [])}`, step: '2 / 3', body: `<div><h1>걸고 싶은 작품을 눌러주세요</h1><p class="sub">${want.length ? `찾으시는 작품: ${want.map(([h, n]) => `${hoLabel(h)} ${n}점`).join(', ')}` : '여러 점을 고르셔도 됩니다.'}</p></div>${short.length ? `<p class="note">${short.map(([h, , has]) => `${hoLabel(h)} 작품은 지금 ${has}점`).join(', ')} 있습니다.${also.length ? ' 아래 비슷한 크기에서 더 골라보세요.' : ''}</p>` : ''}<form action="/shop/ask" class="choose"><input type="hidden" name="l" value="1">${want.map(([h, n]) => `<input type="hidden" name="q${h}" value="${n}">`).join('')}${mine.filter((w) => !shown.includes(w.id)).map((w) => `<input type="hidden" name="w" value="${w.id}" data-won="${w.rent}">`).join('')}<div class="grid">${list.map(tile).join('')}</div>${more ? `<button class="pick" formaction="/shop/list" name="p" value="${p + 1}"><span>작품 더 보기</span><span>→</span></button>` : ''}${also.length ? `<h2>비슷한 크기로 이런 작품도 어울립니다</h2><div class="grid">${also.map(tile).join('')}</div>` : ''}<button class="go stick">고른 작품 신청하기</button></form>` });
 });
 form('/shop/ask', async (c, v, e) => {
   const mine = await chosen(c), want = wanted(c); if (!mine.length) return to(`/shop/list${keep(want, [])}`);
@@ -155,12 +161,12 @@ form('/shop/ask', async (c, v, e) => {
 on('GET', '/shop/:id', async (c, id) => {
   const w = await rentWork(c, id); if (!w) return missing(c);
   const list = c.url.searchParams.has('l'), want = wanted(c), mine = list ? await chosen(c) : [], has = mine.some((x) => x.id === id);
-  return page({ title: `${w.title} 가게에 걸기`, wide: true, back: list ? `/shop/list${keep(want, mine)}` : `/art/${id}`, body: `<div class="two"><div class="room"><img class="big" src="/img/${w.img}" alt="${esc(w.title)}"></div><div class="col"><div><h1>${esc(w.title)}</h1><p>${esc([w.size, w.material].filter(Boolean).join(' · '))}</p></div>${isSample(id) ? '<p class="note"><b>견본 그림입니다.</b> 우리지역 작가의 그림이 올라오기 전까지 보여드립니다.</p>' : ''}<div><p class="won">월 ${won(w.rent)}</p><p class="sub">작가가 정한 값이고, 전액 작가에게 갑니다.</p></div>${list ? `<a class="go" href="/shop/list${keep(want, has ? mine : [...mine, w])}">${has ? '이미 고른 그림입니다. 목록으로' : '이 그림 고르기'}</a>` : `<a class="go" href="/shop/ask?w=${id}">우리 가게에 걸고 싶어요</a>`}${row(`/artist/${w.artist_id}`, esc(w.artist), '작가 소개 보기')}<p class="sub">설치와 교체 비용, 거는 기간, 파손 책임은 상담 때 따로 안내해 드립니다. 그림을 사고 싶으시면 ${won(w.won)}입니다.</p></div></div>` });
+  return page({ title: `${w.title} 가게에 걸기`, wide: true, back: list ? `/shop/list${keep(want, mine)}` : `/art/${id}`, body: `<div class="two"><div class="room ${isWall(w.kind) ? '' : 'full'}"><img class="big" src="/img/${w.img}" alt="${esc(w.title)}"></div><div class="col"><div><h1>${esc(w.title)}</h1><p>${esc([w.kind === 'paint' ? '' : KIND[w.kind], w.size, w.material].filter(Boolean).join(' · '))}</p></div>${isSample(id) ? '<p class="note"><b>견본 작품입니다.</b> 우리지역 작가의 작품이 올라오기 전까지 보여드립니다.</p>' : ''}<div><p class="won">월 ${won(w.rent)}</p><p class="sub">작가가 정한 값이고, 전액 작가에게 갑니다.</p></div>${list ? `<a class="go" href="/shop/list${keep(want, has ? mine : [...mine, w])}">${has ? '이미 고른 작품입니다. 목록으로' : '이 작품 고르기'}</a>` : `<a class="go" href="/shop/ask?w=${id}">우리 가게에 걸고 싶어요</a>`}${row(`/artist/${w.artist_id}`, esc(w.artist), '작가 소개 보기')}<p class="sub">설치와 교체 비용, 거는 기간, 파손 책임은 상담 때 따로 안내해 드립니다. 작품을 사고 싶으시면 ${won(w.won)}입니다.</p></div></div>` });
 });
-on('GET', '/done/:k', (c, k) => page({ title: '신청됐습니다', body: k === 'shop' ? done('신청됐습니다', '곧 전화드려 그림과 설치 방법을 안내해 드립니다.', row('/shop', '다른 그림 더 보기')) : done('작가에게 전했습니다', '작가가 직접 전화드려 그림을 보여드리고 받는 방법을 정합니다.', row('/art', '다른 그림 더 보기')) }));
+on('GET', '/done/:k', (c, k) => page({ title: '신청됐습니다', body: k === 'shop' ? done('신청됐습니다', '곧 전화드려 작품과 설치 방법을 안내해 드립니다.', row('/shop', '다른 작품 더 보기')) : done('작가에게 전했습니다', '작가가 직접 전화드려 작품을 보여드리고 받는 방법을 정합니다.', row('/art', '다른 작품 더 보기')) }));
 
 // ───────── 작가 가입과 로그인
-on('GET', '/join', (c) => (c.artist ? to('/me') : page({ title: '작가 가입', back: '/', step: '1 / 5', index: true, url: c.base + '/join', desc: '연회비만 내면 그림이 팔려도 수수료 0원. 작가가 직접 소개와 그림을 올립니다.', body: `<h1>어느 쪽이세요?</h1><div class="list">${[10, 6].map((n) => row(`/join/${n}`, PLAN[n][0], PLAN[n][1], `연 ${FEE[n]}만 원`)).join('')}</div><p><b>먼저 오신 ${FREE}분은 6개월 무료</b>이고, 그림이 팔려도 수수료는 0원입니다.</p><a class="text" href="/login">이미 가입했어요</a>` })));
+on('GET', '/join', (c) => (c.artist ? to('/me') : page({ title: '작가 가입', back: '/', step: '1 / 5', index: true, url: c.base + '/join', desc: '그림, 사진, 서예, 도자기, 공예, 조각 작가를 모십니다. 연회비만 내면 작품이 팔려도 수수료 0원. 작가가 직접 소개와 작품을 올립니다.', body: `<h1>어느 쪽이세요?</h1><div class="list">${[10, 6].map((n) => row(`/join/${n}`, PLAN[n][0], PLAN[n][1], `연 ${FEE[n]}만 원`)).join('')}</div><p><b>먼저 오신 ${FREE}분은 6개월 무료</b>이고, 작품이 팔려도 수수료는 0원입니다.</p><a class="text" href="/login">이미 가입했어요</a>` })));
 form('/join/:n', (c, v, e, n) => (!PLAN[n] ? missing(c) : c.artist ? to('/me') : page({ title: '작가 가입', back: '/join', step: '2 / 5', body: `<h1>이름과 전화번호를 적어주세요</h1>${err(e)}<form method="post">${field('name', '작가 이름', v, { attr: 'maxlength="20" autocomplete="name"' })}${tel(v)}${field('pass', '비밀번호 (6자 이상)', v, { type: 'password', attr: 'minlength="6" maxlength="60" autocomplete="new-password"' })}<label class="chk"><input type="checkbox" name="show" value="1" ${v.show ? 'checked' : ''}><span>손님이 바로 전화할 수 있게 번호를 보여주기</span></label><label class="chk"><input type="checkbox" name="terms" value="1" required><span><a href="/terms" target="_blank">이용약관</a>에 동의합니다 (필수)</span></label>${agree}${go('다음')}</form>` })), async (c, f, n) => {
   if (!PLAN[n]) return missing(c);
   const name = text(f, 'name', '작가 이름을', 20), p = phone(f), pass = String(f.get('pass') ?? '');
@@ -193,59 +199,66 @@ on('GET', '/me', mine(async (c) => {
     : a.state === 'off' ? `<p class="err">지금은 페이지가 닫혀 있습니다.</p>`
     : old ? `<p class="err">회원 기간이 끝나 손님에게 보이지 않습니다. 연회비 ${FEE[a.plan]}만 원을 내시면 다시 열립니다.</p>`
     : `<p class="note"><b>손님에게 보이고 있습니다.</b> <span class="tel">${a.until.replace(/-/g, '. ')}까지</span></p>`;
-  return page({ title: '내 페이지', me: true, step: a.state === 'draft' ? '5 / 5' : '', wide: true, body: `${top}${asks.map((q) => `<div class="ask">${q.kind === 'shop' ? `<p><b>${esc(q.what)}</b> 가게에 걸고 싶다는 신청이 왔습니다</p><p class="sub">가게와 상담한 뒤 디시전에스가 연락드립니다.</p>` : `<p><b>${esc(q.what)}</b> 그림을 사고 싶어 하십니다</p><a class="go" href="tel:${q.phone}">${phoneText(q.phone)} 전화하기</a>`}<form method="post" action="/me/ask/${q.id}"><button class="text">${q.kind === 'shop' ? '확인했어요' : '연락했어요'}</button></form></div>`).join('')}
-${profile(a, works, (w) => `/me/work/${w.id}`)}<div class="list">${a.state === 'draft' ? `<form method="post" action="/me/open">${go('이대로 열기')}</form>` : ''}${row('/me/work/new', '그림 더 올리기')}${row('/me/intro', '소개 고치기')}${a.state === 'on' && !old ? row(`/artist/${a.id}`, '손님 화면으로 보기') : ''}</div><p class="sub">그림을 누르면 고치거나 팔린 것으로 바꿀 수 있습니다.</p><form method="post" action="/logout"><button class="text">로그아웃</button></form><a class="text" href="/me/leave">탈퇴하기</a>` });
+  return page({ title: '내 페이지', me: true, step: a.state === 'draft' ? '5 / 5' : '', wide: true, body: `${top}${asks.map((q) => `<div class="ask">${q.kind === 'shop' ? `<p><b>${esc(q.what)}</b> 가게에 걸고 싶다는 신청이 왔습니다</p><p class="sub">가게와 상담한 뒤 디시전에스가 연락드립니다.</p>` : `<p><b>${esc(q.what)}</b> 작품을 사고 싶어 하십니다</p><a class="go" href="tel:${q.phone}">${phoneText(q.phone)} 전화하기</a>`}<form method="post" action="/me/ask/${q.id}"><button class="text">${q.kind === 'shop' ? '확인했어요' : '연락했어요'}</button></form></div>`).join('')}
+${profile(a, works, (w) => `/me/work/${w.id}`)}<div class="list">${a.state === 'draft' ? `<form method="post" action="/me/open">${go('이대로 열기')}</form>` : ''}${row('/me/work/new', '작품 더 올리기')}${row('/me/intro', '소개 고치기')}${a.state === 'on' && !old ? row(`/artist/${a.id}`, '손님 화면으로 보기') : ''}</div><p class="sub">작품을 누르면 고치거나 팔린 것으로 바꿀 수 있습니다.</p><form method="post" action="/logout"><button class="text">로그아웃</button></form><a class="text" href="/me/leave">탈퇴하기</a>` });
 }));
 on('POST', '/me/open', mine(async (c) => {
   // 시험 운영에서는 창립회원 30명까지 바로 열린다
   const free = cfg.trial && +(await c.db.prepare("SELECT COUNT(*) n FROM artists WHERE state IN ('on', 'off') AND id NOT LIKE 'sample%'").first()).n < FREE;
   await c.db.prepare("UPDATE artists SET state = ?, until = ? WHERE id = ? AND state = 'draft' AND intro <> '' AND EXISTS (SELECT 1 FROM works WHERE artist_id = ?3)").bind(free ? 'on' : 'wait', free ? addMonths(today(), 6) : null, c.artist.id).run(); return to('/me'); }));
 on('POST', '/me/ask/:id', mine(async (c, id) => { await c.db.prepare("UPDATE asks SET seen = 1, done = CASE WHEN kind = 'buy' THEN 1 ELSE done END WHERE id = ? AND artist_id = ?").bind(id, c.artist.id).run(); return to('/me'); }));
-form('/me/intro', mine((c, v, e) => { const a = c.artist, d = a.state === 'draft'; return page({ title: '작가 소개', back: d && !a.intro ? '/' : '/me', step: d ? '3 / 5' : '', body: `<h1>작가님을 소개해 주세요</h1>${err(e)}<form method="post" enctype="multipart/form-data">${photo('photo', a.photo, '얼굴 사진<br>고르기', true, 500)}<label class="f">한마디<textarea name="intro" rows="5" maxlength="300" required placeholder="예) 충주에서 호수와 동네 풍경을 그립니다.">${esc(v.intro ?? a.intro)}</textarea></label><label class="chk"><input type="checkbox" name="show" value="1" ${(e ? v.show : a.show_phone) ? 'checked' : ''}><span>손님이 바로 전화할 수 있게 번호를 보여주기</span></label>${go(d ? '다음' : '저장하기')}</form>` }); }), mine(async (c, f) => {
+form('/me/intro', mine((c, v, e) => { const a = c.artist, d = a.state === 'draft'; return page({ title: '작가 소개', back: d && !a.intro ? '/' : '/me', step: d ? '3 / 5' : '', body: `<h1>작가님을 소개해 주세요</h1>${err(e)}<form method="post" enctype="multipart/form-data">${photo('photo', a.photo, '얼굴 사진<br>고르기', true, 500)}<label class="f">한마디<textarea name="intro" rows="5" maxlength="300" required placeholder="예) 충주에서 흙을 빚어 그릇을 만듭니다.">${esc(v.intro ?? a.intro)}</textarea></label><label class="chk"><input type="checkbox" name="show" value="1" ${(e ? v.show : a.show_phone) ? 'checked' : ''}><span>손님이 바로 전화할 수 있게 번호를 보여주기</span></label>${go(d ? '다음' : '저장하기')}</form>` }); }), mine(async (c, f) => {
   const a = c.artist, intro = text(f, 'intro', '한마디를', 300), key = await saveImage(c, f.get('photo'));
   await c.db.prepare('UPDATE artists SET intro = ?, photo = ?, show_phone = ? WHERE id = ?').bind(intro, key || a.photo, f.get('show') ? 1 : 0, a.id).run();
   if (key) await dropImage(c, a.photo);
   return to('/me');
 }));
-const workForm = (v, img, label) => `<form method="post" enctype="multipart/form-data">${photo('img', img, '그림 사진 고르기<small>바로 찍으셔도 됩니다</small>', false, 1400)}${field('title', '제목', v, { attr: 'maxlength="40"' })}<div class="pair">${field('w', '가로 (cm)', { w: +v.w || '' }, { attr: 'inputmode="decimal" maxlength="5" placeholder="예) 53"' })}${field('h', '세로 (cm)', { h: +v.h || '' }, { attr: 'inputmode="decimal" maxlength="5" placeholder="예) 45.5"' })}</div><p class="note" data-ho aria-live="polite">${+v.w && +v.h ? `${+v.w} × ${+v.h}cm = ${hoOf(HO, +v.w, +v.h)}호` : '가로와 세로를 적으면 몇 호인지 알려드립니다'}</p>${field('won', '그림값 (만 원)', v, { attr: 'inputmode="numeric" maxlength="5" data-num placeholder="작가님이 정하세요"' })}${field('material', '재료 (안 적어도 됩니다)', v, { optional: true, attr: 'maxlength="30" placeholder="예) 캔버스에 유채"' })}${field('rent', '가게에 빌려준다면, 한 달에 (만 원)', { rent: v.rent && v.rent !== '0' ? v.rent : '' }, { optional: true, attr: 'inputmode="numeric" maxlength="4" data-num placeholder="빌려주지 않으면 비워두세요"' })}<p class="sub">그림값과 빌려주는 값은 모두 작가님이 정합니다. 두 가지 다 수수료 없이 전액 작가님 몫입니다.</p>${go(label)}</form>`;
-const readWork = (f) => {
-  const title = text(f, 'title', '제목을', 40), [w, h] = ['w', 'h'].map((k) => Math.round(parseFloat(String(f.get(k) ?? '').replace(',', '.')) * 10) / 10);
-  if (!(w >= 3 && w <= 600 && h >= 3 && h <= 600)) throw new Bad('가로와 세로를 센티미터 숫자로 적어주세요.');
-  const ho = hoOf(HO, w, h);
-  return [title, `${w} × ${h}cm (${ho}호)`, w, h, ho, price(f), text(f, 'material', '재료를', 30, 0), Math.min(9999, +String(f.get('rent') ?? '').replace(/\D/g, '') || 0)];
+const workForm = (v, img, label) => {
+  const k = KIND[v.kind] ? v.kind : 'paint', cm = 'inputmode="decimal" maxlength="5"', hang = (x) => `<div class="hang">${x}</div>`, put = (x) => `<div class="put">${x}</div>`;
+  return `<form method="post" enctype="multipart/form-data"><fieldset><legend>어떤 작품인가요?</legend><div class="kinds">${Object.entries(KIND).map(([x, t]) => `<label><input type="radio" name="kind" value="${x}" class="${isWall(x) ? 'wall' : 'set'}" ${x === k ? 'checked' : ''}>${t}</label>`).join('')}</div></fieldset>${photo('img', img, '작품 사진 고르기<small>바로 찍으셔도 됩니다</small>', false, 1400)}${field('title', '제목', v, { attr: 'maxlength="40"' })}<div class="pair">${field('w', '가로 (cm)', { w: +v.w || '' }, { attr: `${cm} placeholder="예) 53"` })}${field('h', '<span class="hang">세로 (cm)</span><span class="put">높이 (cm)</span>', { h: +v.h || '' }, { attr: `${cm} placeholder="예) 45.5"` })}</div>${hang(`<p class="note" data-ho aria-live="polite">${+v.w && +v.h ? `${+v.w} × ${+v.h}cm = ${hoOf(HO, +v.w, +v.h)}호` : '가로와 세로를 적으면 몇 호인지 알려드립니다'}</p>`)}${put(field('d', '앞뒤 (cm, 안 적어도 됩니다)', { d: +v.d || '' }, { optional: true, attr: cm }))}${field('won', '한 점 값 (만 원)', v, { attr: 'inputmode="numeric" maxlength="5" data-num placeholder="작가님이 정하세요"' })}${put(`<div class="many"><span>몇 점 있나요?<small>하나뿐이면 1</small></span>${stepper('stock', Math.max(1, +v.stock || 1), '작품', 1, 999)}</div>`)}${field('material', '재료 (안 적어도 됩니다)', v, { optional: true, attr: 'maxlength="30" placeholder="예) 캔버스에 유채, 백자"' })}${hang(field('rent', '가게에 빌려준다면, 한 달에 (만 원)', { rent: v.rent && v.rent !== '0' ? v.rent : '' }, { optional: true, attr: 'inputmode="numeric" maxlength="4" data-num placeholder="빌려주지 않으면 비워두세요"' }))}<p class="sub">값은 모두 작가님이 정합니다. 수수료 없이 전액 작가님 몫입니다.</p>${go(label)}</form>`;
 };
-form('/me/work/new', mine((c, v, e) => page({ title: '그림 올리기', back: c.artist.state === 'draft' ? '/me/intro' : '/me', step: c.artist.state === 'draft' ? '4 / 5' : '', body: `<h1>그림을 올려주세요</h1>${err(e)}${workForm(v, '', '이 그림 올리기')}` })), mine(async (c, f) => {
+const readWork = (f) => {
+  const title = text(f, 'title', '제목을', 40), kind = String(f.get('kind') ?? ''); if (!Object.hasOwn(KIND, kind)) throw new Bad('작품 종류를 골라주세요.');
+  const wall = isWall(kind), cm = (k) => Math.round(parseFloat(String(f.get(k) ?? '').replace(',', '.')) * 10) / 10, [w, h] = [cm('w'), cm('h')], ok = (n) => n >= (wall ? 3 : 0.5) && n <= 600;
+  if (!ok(w) || !ok(h)) throw new Bad(`가로와 ${wall ? '세로' : '높이'}를 센티미터 숫자로 적어주세요.`);
+  const d = wall ? 0 : cm('d') || 0; if (d && !ok(d)) throw new Bad('앞뒤 길이를 센티미터 숫자로 적어주세요.');
+  const ho = wall ? hoOf(HO, w, h) : -2, size = wall ? `${w} × ${h}cm (${ho}호)` : `가로 ${w}${d ? `, 앞뒤 ${d}` : ''}, 높이 ${h}cm`;
+  return { title, kind, size, w, h, d, ho, won: price(f), material: text(f, 'material', '재료를', 30, 0), rent: wall ? Math.min(9999, +String(f.get('rent') ?? '').replace(/\D/g, '') || 0) : 0, stock: wall ? 1 : Math.max(1, Math.min(999, Math.floor(+f.get('stock')) || 1)) };
+};
+form('/me/work/new', mine((c, v, e) => page({ title: '작품 올리기', back: c.artist.state === 'draft' ? '/me/intro' : '/me', step: c.artist.state === 'draft' ? '4 / 5' : '', body: `<h1>작품을 올려주세요</h1>${err(e)}${workForm(v, '', '이 작품 올리기')}` })), mine(async (c, f) => {
   const a = c.artist, w = readWork(f);
   const n = (await c.db.prepare("SELECT COUNT(*) n FROM works WHERE artist_id = ? AND state = 'on'").bind(a.id).first()).n;
-  if (a.plan === 6 && n >= LIMIT) throw new Bad(`생활예술인은 ${LIMIT}점까지 올릴 수 있습니다. 팔린 그림은 세지 않습니다.`);
-  if (n >= 500) throw new Bad('그림이 너무 많습니다. 오래된 그림을 지워주세요.');
-  const img = await saveImage(c, f.get('img')); if (!img) throw new Bad('그림 사진을 골라주세요.');
-  await c.db.prepare('INSERT INTO works (title, size, w, h, ho, won, material, rent, id, artist_id, img, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(...w, rid(), a.id, img, kst()).run();
+  if (a.plan === 6 && n >= LIMIT) throw new Bad(`생활예술인은 ${LIMIT}점까지 올릴 수 있습니다. 팔린 작품은 세지 않습니다.`);
+  if (n >= 500) throw new Bad('작품이 너무 많습니다. 오래된 작품을 지워주세요.');
+  const img = await saveImage(c, f.get('img')); if (!img) throw new Bad('작품 사진을 골라주세요.');
+  const row = { ...w, id: rid(), artist_id: a.id, img, created: kst() };
+  await c.db.prepare(`INSERT INTO works (${Object.keys(row).join(', ')}) VALUES (${Object.keys(row).map(() => '?').join(', ')})`).bind(...Object.values(row)).run();
   return to('/me');
 }));
 const myWork = (c, id) => c.db.prepare('SELECT * FROM works WHERE id = ? AND artist_id = ?').bind(id, c.artist.id).first();
 form('/me/work/:id', mine(async (c, v, e, id) => {
   const w = await myWork(c, id); if (!w) return missing(c);
-  if (w.state === 'sold') return page({ title: w.title, back: '/me', body: `<div class="room"><img class="big" src="/img/${w.img}" alt=""></div><h1>${esc(w.title)}</h1><p class="note"><b>판매된 그림입니다.</b> 거래 기록이 남아 있어 고칠 수 없습니다.</p><form method="post" action="/me/work/${id}/delete"><button class="text">내 페이지에서 지우기</button></form>` });
-  return page({ title: '그림 고치기', back: '/me', body: `<h1>그림 고치기</h1>${err(e)}${workForm(e ? v : w, w.img, '저장하기')}${row(`/me/work/${id}/sold`, '팔렸어요')}<form method="post" action="/me/work/${id}/delete"><button class="text">이 그림 지우기</button></form>` });
+  if (w.state === 'sold') return page({ title: w.title, back: '/me', body: `<div class="room"><img class="big" src="/img/${w.img}" alt=""></div><h1>${esc(w.title)}</h1><p class="note"><b>판매된 작품입니다.</b> 거래 기록이 남아 있어 고칠 수 없습니다.</p><form method="post" action="/me/work/${id}/delete"><button class="text">내 페이지에서 지우기</button></form>` });
+  return page({ title: '작품 고치기', back: '/me', body: `<h1>작품 고치기</h1>${err(e)}${workForm(e ? v : w, w.img, '저장하기')}${row(`/me/work/${id}/sold`, '팔렸어요')}<form method="post" action="/me/work/${id}/delete"><button class="text">이 작품 지우기</button></form>` });
 }), mine(async (c, f, id) => {
   const w = await myWork(c, id); if (!w || w.state === 'sold') return missing(c);
   const x = readWork(f), key = await saveImage(c, f.get('img'));
-  await c.db.prepare('UPDATE works SET title = ?, size = ?, w = ?, h = ?, ho = ?, won = ?, material = ?, rent = ?, img = ? WHERE id = ?').bind(...x, key || w.img, id).run();
+  await c.db.prepare(`UPDATE works SET ${Object.keys(x).map((k) => `${k} = ?`).join(', ')}, img = ? WHERE id = ?`).bind(...Object.values(x), key || w.img, id).run();
   if (key) await dropImage(c, w.img);
   return to('/me');
 }));
 form('/me/work/:id/sold', mine(async (c, v, e, id) => {
   const w = await myWork(c, id); if (!w || w.state === 'sold') return missing(c);
-  return page({ title: '팔렸어요', back: `/me/work/${id}`, body: `<h1>축하드립니다!<br>얼마에 파셨어요?</h1><div class="mini"><img src="/img/${w.img}" alt=""><b>${esc(w.title)}</b></div>${err(e)}<form method="post">${field('won', '판 가격 (만 원)', e ? v : w, { attr: 'inputmode="numeric" maxlength="5" data-num' })}${field('day', '판 날짜', { day: v.day || today() }, { type: 'date', attr: `max="${today()}"` })}<p class="sub">미술진흥법에 따라 거래 기록을 남깁니다. 손님에게는 보이지 않습니다.</p>${go('판매됨으로 바꾸기')}</form>` });
+  return page({ title: '팔렸어요', back: `/me/work/${id}`, body: `<h1>축하드립니다!<br>얼마에 파셨어요?</h1><div class="mini"><img src="/img/${w.img}" alt=""><b>${esc(w.title)}</b></div>${err(e)}<form method="post">${w.stock > 1 ? `<div class="many"><span>몇 점 파셨어요?<small>${w.stock}점 가운데</small></span>${stepper('n', +v.n || 1, '판매', 1, w.stock)}</div>` : ''}${field('won', w.stock > 1 ? '받은 값 모두 합해서 (만 원)' : '판 가격 (만 원)', e ? v : w, { attr: 'inputmode="numeric" maxlength="5" data-num' })}${field('day', '판 날짜', { day: v.day || today() }, { type: 'date', attr: `max="${today()}"` })}<p class="sub">미술진흥법에 따라 거래 기록을 남깁니다. 손님에게는 보이지 않습니다.</p>${go(w.stock > 1 ? '판매 기록하기' : '판매됨으로 바꾸기')}</form>` });
 }), mine(async (c, f, id) => {
   const w = await myWork(c, id), n = price(f), day = String(f.get('day') ?? ''); if (!w || w.state === 'sold') return missing(c);
   if (!/^\d{4}-\d\d-\d\d$/.test(day) || day > today() || isNaN(Date.parse(day))) throw new Bad('판 날짜를 확인해 주세요.');
-  await c.db.batch([c.db.prepare("UPDATE works SET state = 'sold' WHERE id = ?").bind(id), c.db.prepare('INSERT INTO deals VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(rid(), id, w.title, w.size, c.artist.name, `${c.artist.name} (${phoneText(c.artist.phone)})`, n, w.img, day, kst())]);
+  const sold = Math.max(1, Math.min(w.stock, Math.floor(+f.get('n')) || 1)), left = w.stock - sold;
+  await c.db.batch([c.db.prepare('UPDATE works SET state = ?, stock = ? WHERE id = ?').bind(left ? 'on' : 'sold', left || 1, id), c.db.prepare('INSERT INTO deals VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(rid(), id, w.stock > 1 ? `${w.title} (${sold}점)` : w.title, w.size, c.artist.name, `${c.artist.name} (${phoneText(c.artist.phone)})`, n, w.img, day, kst())]);
   return to('/me');
 }));
 on('POST', '/me/work/:id/delete', mine(async (c, id) => { const w = await myWork(c, id); if (w) { await c.db.prepare('DELETE FROM works WHERE id = ?').bind(id).run(); await dropImage(c, w.img); } return to('/me'); }));
-form('/me/leave', mine((c, v, e) => page({ title: '탈퇴하기', back: '/me', body: `<h1>정말 탈퇴하시겠어요?</h1><p>소개와 그림, 받은 문의가 모두 지워지고 되돌릴 수 없습니다. 판매 기록만 법에 따라 남습니다.</p>${err(e)}<form method="post">${field('pass', '비밀번호', v, { type: 'password', attr: 'autocomplete="current-password"' })}${go('탈퇴하기', true)}</form>` })), mine(async (c, f) => {
+form('/me/leave', mine((c, v, e) => page({ title: '탈퇴하기', back: '/me', body: `<h1>정말 탈퇴하시겠어요?</h1><p>소개와 작품, 받은 문의가 모두 지워지고 되돌릴 수 없습니다. 판매 기록만 법에 따라 남습니다.</p>${err(e)}<form method="post">${field('pass', '비밀번호', v, { type: 'password', attr: 'autocomplete="current-password"' })}${go('탈퇴하기', true)}</form>` })), mine(async (c, f) => {
   const a = c.artist; await limit(c, `in|${a.phone}`, 10, 1800);
   if (!(await passOk(c.env, String(f.get('pass') ?? '').slice(0, 60), a.pass))) throw new Bad('비밀번호가 맞지 않습니다.');
   const works = await worksOf(c, a.id);
@@ -267,7 +280,7 @@ on('GET', '/admin', boss(async (c) => {
   const free = artists.length < FREE, act = (id, k, t, main) => `<form method="post" action="/admin/artist/${id}/${k}">${main ? go(t) : `<button class="text">${t}</button>`}</form>`;
   return page({ title: '관리자', me: 'admin', wide: true, body: `<h1>오늘 할 일</h1><h2>새 작가 ${wait.length}명</h2>${wait.map((a) => `<div class="ask"><p><b>${esc(a.name)}</b> · ${PLAN[a.plan][0]} · <span class="tel">${phoneText(a.phone)}</span></p><a class="text" href="/admin/artist/${a.id}">페이지 살펴보기</a>${act(a.id, free ? 'free' : 'year', free ? '열어주기 (6개월 무료)' : `입금 확인, 열어주기 (${FEE[a.plan]}만 원)`, 1)}</div>`).join('') || '<p class="sub">기다리는 작가가 없습니다.</p>'}
 <h2>연락할 곳 ${asks.length}건</h2>${asks.map((k) => `<div class="ask"><p><b>${k.kind === 'shop' ? '가게 신청' : '구매 문의'}</b> · ${k.created.slice(5, 16).replace('T', ' ')}<br>${esc(k.what)}${k.name ? ` · ${esc(k.name)}` : ''}</p>${k.kind === 'shop' ? `<a class="go" href="tel:${k.phone}">${phoneText(k.phone)} 전화하기</a>${k.aphone ? `<a class="text" href="tel:${k.aphone}">${esc(k.artist)} 작가에게 전화하기</a>` : ''}` : `<p>${esc(k.artist)} 작가에게 전달됨</p><a class="go" href="sms:${k.aphone}?&body=${encodeURIComponent(`[${SITE}] ${k.what} 구매 문의가 왔습니다. 확인하기: ${c.base}/me`)}">작가에게 문자로 알리기</a>`}<form method="post" action="/admin/ask/${k.id}"><button class="text">끝냈어요</button></form></div>`).join('') || '<p class="sub">새 연락이 없습니다.</p>'}
-<h2>작가 ${artists.length}명</h2>${artists.map((a) => `<div class="ask"><p><b>${esc(a.name)}</b> · ${PLAN[a.plan][0]} · 그림 ${a.n}점 · <span class="tel">${phoneText(a.phone)}</span><br>${a.state === 'off' ? '닫힘' : a.until < today() ? `기간 끝남 (${a.until})` : `${a.until}까지`}</p>${act(a.id, 'year', `입금 확인, 1년 늘리기 (${FEE[a.plan]}만 원)`)}${a.state === 'off' ? act(a.id, 'on', '다시 열기') : act(a.id, 'off', '페이지 닫기')}${act(a.id, 'pass', '비밀번호 새로 만들기')}</div>`).join('') || '<p class="sub">아직 없습니다.</p>'}
+<h2>작가 ${artists.length}명</h2>${artists.map((a) => `<div class="ask"><p><b>${esc(a.name)}</b> · ${PLAN[a.plan][0]} · 작품 ${a.n}점 · <span class="tel">${phoneText(a.phone)}</span><br>${a.state === 'off' ? '닫힘' : a.until < today() ? `기간 끝남 (${a.until})` : `${a.until}까지`}</p>${act(a.id, 'year', `입금 확인, 1년 늘리기 (${FEE[a.plan]}만 원)`)}${a.state === 'off' ? act(a.id, 'on', '다시 열기') : act(a.id, 'off', '페이지 닫기')}${act(a.id, 'pass', '비밀번호 새로 만들기')}</div>`).join('') || '<p class="sub">아직 없습니다.</p>'}
 <h2>거래 기록 ${deals[0].n}건</h2><p>모두 ${won(deals[0].s)}</p><a class="pick" href="/admin/deals.csv"><span>엑셀 파일로 받기</span><span>↓</span></a><form method="post" action="/logout"><button class="text">로그아웃</button></form>` });
 }));
 on('GET', '/admin/artist/:id', boss(async (c, id) => { const a = await c.db.prepare('SELECT * FROM artists WHERE id = ?').bind(id).first(); return a ? page({ title: a.name, wide: true, back: '/admin', body: profile(a, await worksOf(c, id), (w) => `/img/${w.img}`) }) : missing(c); }));
@@ -302,7 +315,7 @@ on('GET', '/sitemap.xml', async (c) => {
   const urls = ['/', '/art', '/artists', '/shop', '/join', ...a.results.map((x) => `/artist/${x.id}`), ...w.results.map((x) => `/art/${x.id}`)];
   return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => `<url><loc>${c.base}${u}</loc></url>`).join('')}</urlset>`, { headers: { 'content-type': 'application/xml' } });
 });
-const missing = () => page({ title: '없는 페이지', status: 404, body: done('찾으시는 페이지가 없습니다', '그림이 내려갔거나 주소가 바뀌었을 수 있습니다.', row('/art', '그림 보러 가기')) });
+const missing = () => page({ title: '없는 페이지', status: 404, body: done('찾으시는 페이지가 없습니다', '작품이 내려갔거나 주소가 바뀌었을 수 있습니다.', row('/art', '작품 보러 가기')) });
 
 async function image(req, env, ctx, key) {
   if (isSample(key)) return to(`/sample/${key.slice(6).replace('jpeg', 'jpg')}`);
