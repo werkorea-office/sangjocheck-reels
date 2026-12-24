@@ -35,13 +35,23 @@ alter table works add column if not exists d double precision not null default 0
 create index if not exists works_kind on works(kind);
 alter table deals drop constraint if exists deals_work_id_key;
 alter table works add column if not exists stock integer not null default 1;
+alter table artists add column if not exists real_name text not null default '';
+alter table artists add column if not exists addr text not null default '';
+alter table artists add column if not exists town text not null default '';
+alter table artists add column if not exists home integer not null default 0;
+alter table artists add column if not exists code text not null default '';
+create table if not exists vouches (id text primary key, artist_id text not null, by_id text not null default '', name text not null, org text not null default '', phone text not null default '', state text not null default 'wait', created text not null);
+create index if not exists vouches_artist on vouches(artist_id);
+update artists set until = '9999-12-31' where state in ('on', 'off');
+update artists set code = md5(random()::text || id) where code = '';
+alter table works add column if not exists place text not null default '';
 update works set ho = substring(size from '([0-9]{1,3}) *호')::int where ho = -1 and size ~ '[0-9]{1,3} *호';
 `;
 
 type Param = string | number | null;
 const translate = (q: string) => {
   let n = 0;
-  return q.replace(/\?(\d+)?/g, (_, i) => `$${i ?? ++n}`).replace(/\b(FROM|JOIN|INTO|UPDATE) (artists|works|asks|deals|sessions|tries)\b/g, "$1 dongnehwaga.$2");
+  return q.replace(/\?(\d+)?/g, (_, i) => `$${i ?? ++n}`).replace(/\b(FROM|JOIN|INTO|UPDATE) (artists|works|asks|deals|sessions|tries|vouches)\b/g, "$1 dongnehwaga.$2");
 };
 class Statement {
   constructor(readonly q: string, readonly args: Param[] = []) {}
@@ -79,21 +89,22 @@ const SAMPLE_MORE: [string, string, string, string, string, number, number, numb
 ];
 async function samples() {
   if (process.env.DONGNEHWAGA_NO_SAMPLE) return;
+  const TOWNS = ["종민동", "연수동", "성내동", "엄정면", "호암동", "칠금동", "앙성면"];
   await sql.begin(async (tx) => {
     for (const [i, [name, plan, intro]] of SAMPLE_ARTISTS.entries())
-      await tx`insert into dongnehwaga.artists (id, phone, pass, name, plan, intro, state, until, created) values (${"samplea" + i}, ${"sample" + i}, '-', ${name}, ${plan}, ${intro.replace("\\n", "\n")}, 'on', '9999-12-31', '2026-01-01') on conflict (id) do nothing`;
+      await tx`insert into dongnehwaga.artists (id, phone, pass, name, plan, town, intro, state, until, created) values (${"samplea" + i}, ${"sample" + i}, '-', ${name}, ${plan}, ${TOWNS[i]}, ${intro.replace("\\n", "\n")}, 'on', '9999-12-31', '2026-01-01') on conflict (id) do update set town = excluded.town`;
     for (const [i, [img, title, material, w, h, ho, won, rent, a]] of SAMPLE_WORKS.entries())
       await tx`insert into dongnehwaga.works (id, artist_id, title, size, w, h, ho, material, won, rent, img, created) values (${"sample" + img}, ${"samplea" + a}, ${title}, ${`${w} × ${h}cm (${ho}호)`}, ${w}, ${h}, ${ho}, ${material}, ${won}, ${rent}, ${`sample${img}.jpeg`}, ${`2026-01-${20 - i}`}) on conflict (id) do nothing`;
     // 종류가 골고루 섞여 보이도록 그림 사이사이에 끼운다
     for (const [i, [img, kind, title, material, size, w, h, ho, won, rent, stock, a]] of SAMPLE_MORE.entries())
-      await tx`insert into dongnehwaga.works (id, artist_id, kind, title, size, w, h, ho, material, won, rent, stock, img, created) values (${"sample" + img}, ${"samplea" + a}, ${kind}, ${title}, ${size}, ${w}, ${h}, ${ho}, ${material}, ${won}, ${rent}, ${stock}, ${`sample${img}.jpeg`}, ${`2026-01-${20 - [0, 4, 1, 6, 2, 7, 3, 8, 5][i]}T12`}) on conflict (id) do update set rent = excluded.rent`;
+      await tx`insert into dongnehwaga.works (id, artist_id, kind, title, size, w, h, ho, material, won, rent, stock, place, img, created) values (${"sample" + img}, ${"samplea" + a}, ${kind}, ${title}, ${size}, ${w}, ${h}, ${ho}, ${material}, ${won}, ${rent}, ${stock}, ${img === "jar" || img === "mist" ? "연수동 견본 카페" : ""}, ${`sample${img}.jpeg`}, ${`2026-01-${20 - [0, 4, 1, 6, 2, 7, 3, 8, 5][i]}T12`}) on conflict (id) do update set rent = excluded.rent, place = excluded.place`;
   });
 }
 
 let ready: Promise<string> | undefined;
 async function prepare() {
   // 마지막에 더한 칸이 없으면 처음이거나 예전 모양이다. 모든 문장이 "없으면 만들기"라 다시 돌려도 자료는 그대로다
-  const [t] = await sql`select 1 as ok from information_schema.columns where table_schema = 'dongnehwaga' and table_name = 'works' and column_name = 'stock'`;
+  const [t] = await sql`select 1 as ok from information_schema.columns where table_schema = 'dongnehwaga' and table_name = 'works' and column_name = 'place'`;
   if (!t) await sql.begin(async (tx) => { await tx`select pg_advisory_xact_lock(20261224)`; await tx.unsafe(SCHEMA); });
   await sql`insert into dongnehwaga.settings values ('pepper', ${randomBytes(24).toString("hex")}) on conflict do nothing`;
   await samples();

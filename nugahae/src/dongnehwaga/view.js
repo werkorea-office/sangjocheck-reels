@@ -7,11 +7,18 @@ const logo = (h) => `<svg class="mark" height="${h}" viewBox="0 0 ${MARK_W} 102"
 export const cfg = { base: '', prefix: '', trial: false };
 export const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const won = (n) => `${Number(n).toLocaleString('ko-KR')}만 원`;
-// 연회비(만 원). 열쇠 10과 6은 가입 갈래의 이름일 뿐 금액이 아니다
-export const FEE = { 10: 5, 6: 3 };
-export const PLAN = { 10: ['전업작가', '작품은 몇 점이든 올립니다'], 6: ['생활예술인', '작품을 20점까지 올립니다'] };
+// 작가가 활동하는 곳은 동네까지만 보여준다. 자세한 주소는 대표만 본다
+export const townOf = (a) => (a.town ? `충주 ${esc(a.town)}` : '충주');
+export const whereOf = (w) => w.place || (w.town && !w.home ? `충주 ${w.town} 작업실` : '작가와 만나서 정하기');
+export const OK = '<span class="ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.700 4.700L19 7.500"/></svg>충주 작가 확인</span>';
 // 작품 종류. 벽에 거는 작품은 호수로 고른다. 놓는 작품은 종류로 고르고 같은 것을 여러 점 팔 수 있다
 export const KIND = { paint: '그림', photo: '사진', letter: '서예', pottery: '도자기', craft: '공예', statue: '조각' };
+// 정식 작가: 한 분야라도 이만큼 올리면(팔린 작품 포함) 된다. 만드는 데 걸리는 시간이 달라 분야마다 다르다
+export const MIN = { paint: 5, photo: 10, letter: 5, pottery: 5, craft: 5, statue: 3 };
+export const grade = (works) => {
+  const l = Object.keys(MIN).map((k) => { const n = works.filter((w) => w.kind === k).length; return { k, n, left: Math.max(0, MIN[k] - n), rate: Math.min(1, n / MIN[k]) }; }).sort((a, b) => b.rate - a.rate);
+  return { full: l[0].rate >= 1, ...l[0] };
+};
 export const isWall = (k) => ['paint', 'photo', 'letter'].includes(k);
 export const phoneText = (p) => p.replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3');
 
@@ -112,6 +119,9 @@ input[type=text],input[type=search],input[type=tel],input[type=password],input[t
 .safe{padding:18px;border:1px solid var(--ink);border-radius:16px;font-size:15px;line-height:1.55}.safe>b{font:800 18px/1.3 var(--big);letter-spacing:-.04em}.safe ol{display:grid;gap:9px;margin:13px 0 14px;padding:0;list-style:none;counter-reset:n}.safe li{display:flex;align-items:center;gap:11px;counter-increment:n;font-weight:700}.safe li::before{content:counter(n);flex:none;width:24px;height:24px;border-radius:50%;background:var(--y);font-size:13px;line-height:24px;text-align:center}.safe p{margin:0!important;padding-top:13px;border-top:1px solid var(--line);font-size:14.5px!important;color:var(--sub)}
 /* 강조는 두 색만: 조심할 것은 빨강, 좋은 점은 파랑 */
 .hot,.good{font-weight:700;color:#d0271d}.good{color:#1558d6}.err .hot{color:inherit}
+.ok{display:inline-flex;align-items:center;gap:4px;margin-top:8px;padding:4px 10px 4px 7px;border-radius:12px;background:#e8f0fe;color:#1558d6;font-weight:700;font-size:13px;line-height:1.3}
+.marks{display:flex;flex-wrap:wrap;gap:6px}.ok.full{padding:4px 10px;background:var(--ink);color:var(--y)}.bar{height:10px;margin:14px 0 12px;border-radius:5px;background:var(--line);overflow:hidden}.bar::-webkit-progress-bar{background:var(--line)}.bar::-webkit-progress-value{background:var(--y)}.bar::-moz-progress-bar{background:var(--y)}progress.bar{display:block;width:100%;border:0;-webkit-appearance:none;appearance:none}.safe .mins{border:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 14px;font-size:14.5px;color:var(--sub)}.mins b{color:var(--ink)}
+.safe li.did{color:var(--sub);font-weight:400}.safe li.did::before{content:'✓';background:var(--ink);color:var(--y)}.safe .go{margin-top:4px}
 .doc{gap:12px;font-size:16px;line-height:1.7;color:#3c3c39}.doc h1{color:var(--ink)}.doc h2{margin-top:18px;font-size:17px;color:var(--ink)}.doc h2::after{display:none}.doc>div{padding:15px 0;border-bottom:1px solid var(--line)}.doc>div:first-child{padding-top:0}.doc>div b{color:var(--ink)}.doc>div p{margin-top:3px;font-size:15.5px;color:var(--sub)}
 .docked{--gap:max(12px,calc(env(safe-area-inset-bottom) - 6px));--dock:calc(66px + var(--gap));padding-bottom:calc(var(--dock) + 10px)}.docked .stick{bottom:calc(var(--dock) + 22px)}
 .dock{position:fixed;z-index:5;left:50%;bottom:var(--gap);transform:translateX(-50%);display:flex;width:min(440px,calc(100% - 28px));height:66px;padding:0 8px;border-radius:33px;background:#191919;box-shadow:0 1px 0 #ffffff26 inset,0 14px 30px -8px #0000007a}
@@ -144,8 +154,7 @@ const o=await new Promise(r=>c.toBlob(r,'image/jpeg',.84));f=new File([o],'photo
 let m=box.querySelector('img');if(!m){m=new Image();box.prepend(m)}m.alt='고른 사진';m.src=URL.createObjectURL(f);box.classList.add('has');box.querySelector('span').textContent='다른 사진 고르기'}
 catch{i.value='';box.querySelector('span').textContent='열 수 없는 사진입니다. 다른 사진을 골라주세요'}btn.disabled=false});
 document.addEventListener('input',e=>{const i=e.target;if(i.type==='tel'){const d=i.value.replace(/\\D/g,'').slice(0,11);i.value=d.length>7?d.slice(0,3)+'-'+d.slice(3,-4)+'-'+d.slice(-4):d}if(i.dataset.num!==undefined)i.value=i.value.replace(/\\D/g,'')});
-const total=()=>{const w=n=>n.toLocaleString()+'만 원',b=document.querySelector('.choose .stick');if(b){let n=0,s={b:0,w:0};for(const i of b.form.querySelectorAll('[name=w],[name=b]'))if(i.type==='hidden'||i.checked){n++;s[i.name]+=+i.dataset.won}b.disabled=!n;b.innerHTML=n?'<span>'+n+'점 신청하기<small>'+[s.b&&'구매 '+w(s.b),s.w&&'대여 월 '+w(s.w)].filter(Boolean).join(' · ')+'</small></span>':'살래요나 빌릴래요를 눌러주세요'}
-document.querySelectorAll('.minis').forEach(m=>{const o=m.querySelector('[data-sum]');if(o){let n=0;m.querySelectorAll('.mini').forEach(x=>{const i=x.querySelector('.step input');n+=x.dataset.won*(i?i.value:1)});o.textContent=w(n)}})};
+const total=()=>{const b=document.querySelector('.choose .stick');if(!b)return;const s={b:0,w:0};for(const i of b.form.querySelectorAll('[name=w],[name=b]'))if(i.type==='hidden'||i.checked)s[i.name]++;const n=s.b+s.w;b.disabled=!n;b.innerHTML=n?'<span>'+n+'점 신청하기<small>'+[s.b&&'보러 가기 '+s.b+'점',s.w&&'가게에 전시 '+s.w+'점'].filter(Boolean).join(' · ')+'</small></span>':'마음에 드는 작품을 골라주세요'};
 const count=(i,n)=>{i.value=n=Math.max(+i.dataset.min||0,Math.min(+i.dataset.max||9,Math.floor(+n)||0));i.setAttribute('value',n)};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-by]');if(b){const i=b.parentNode.querySelector('input');count(i,+i.value+ +b.dataset.by);total()}});
 document.addEventListener('change',e=>{const t=e.target;if(t.closest('.way')){if(t.checked)t.closest('.card').querySelectorAll('.way input').forEach(i=>{if(i!==t)i.checked=false});total()}if(t.closest('.step')){count(t,t.value);total()}});
@@ -211,7 +220,7 @@ export const isSample = (id) => String(id).startsWith('sample');
 export const cost = (n, m = '') => `<b class="cost">${m}<em>${Number(n).toLocaleString('ko-KR')}</em>만 원</b>`;
 // 작품 이름과 표
 export const caption = (w) => `<div><h1>${esc(w.title)}</h1><p>${esc(w.artist)}</p></div>`;
-export const spec = (w) => `<dl class="spec">${[['종류', KIND[w.kind]], ['크기', w.size], ['재료', w.material], ...(w.stock > 1 ? [['남은 수', `${w.stock}점`]] : [])].filter(([, x]) => x).map(([k, x]) => `<dt>${k}</dt><dd>${esc(x)}</dd>`).join('')}</dl>`;
+export const spec = (w) => `<dl class="spec">${[['종류', KIND[w.kind]], ['크기', w.size], ['재료', w.material], ...(w.stock > 1 ? [['남은 수', `${w.stock}점`]] : []), ...(w.state === 'on' ? [['실물 보는 곳', whereOf(w)]] : [])].filter(([, x]) => x).map(([k, x]) => `<dt>${k}</dt><dd>${esc(x)}</dd>`).join('')}</dl>`;
 const CHEV = '<svg class="ar" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 export const TICK = '<span class="tick" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.500l4.700 4.700L19 7.500"/></svg></span>';
 // 크기 고르기에 놓는 작은 모양: 벽에 거는 작품은 실제 크기 차이가 보이게, 놓는 작품은 그 종류의 모양으로
@@ -220,10 +229,10 @@ export const shape = (x) => { const [a, b] = HO[x] || [60, 45], k = 32 / Math.sq
 const about = (w) => `${w.artist ? `${esc(w.artist)} · ` : ''}${!isWall(w.kind) ? `${KIND[w.kind]}${w.stock > 1 && w.state !== 'sold' ? ` ${w.stock}점` : ''}` : `${w.kind === 'paint' ? '' : `${KIND[w.kind]} `}${w.ho >= 0 ? `${w.ho}호` : esc(w.size)}`}`;
 export const stepper = (name, value, label, min = 0, max = 9) => `<span class="step"><button type="button" data-by="-1" aria-label="${label} 한 점 빼기">−</button><input name="${name}" value="${value}" data-min="${min}" data-max="${max}" inputmode="numeric" maxlength="3" aria-label="${label} 몇 점"><button type="button" data-by="1" aria-label="${label} 한 점 더하기">+</button></span>`;
 export const card = (w, href = `/art/${w.id}`, rent = false) => `<a class="card" href="${href}"><span class="pic ${isWall(w.kind) ? '' : 'full'}"><img src="/img/${w.img}" alt="${esc(w.title)}" loading="lazy"></span>${w.state === 'sold' ? '<span class="tag">판매됨</span>' : isSample(w.id) ? '<span class="tag s">견본</span>' : ''}<strong>${esc(w.title)}</strong><small>${about(w)}</small>${rent ? cost(w.rent, '월 ') : cost(w.won)}</a>`;
-const way = (name, w, n, t, m, on) => `<label class="way ${name}"><input type="checkbox" name="${name}" value="${w.id}" data-won="${n}" ${on ? 'checked' : ''}><span>${t}</span><b>${m}${won(n)}</b></label>`;
-export const pickCard = (w, on) => `<div class="card"><button class="look" formaction="/shop/${w.id}" aria-label="${esc(w.title)} 크게 보기"><span class="pic ${isWall(w.kind) ? '' : 'full'}"><img src="/img/${w.img}" alt="" loading="lazy"></span>${isSample(w.id) ? '<span class="tag s">견본</span>' : ''}<strong>${esc(w.title)}</strong><small>${about(w)}</small></button>${way('b', w, w.won, '살래요', '', on === 'b')}${w.rent ? way('w', w, w.rent, '빌릴래요', '월 ', on === 'w') : ''}</div>`;
+const way = (name, w, t, n, on) => `<label class="way ${name}"><input type="checkbox" name="${name}" value="${w.id}" ${on ? 'checked' : ''}><span>${t}</span><b>${n}</b></label>`;
+export const pickCard = (w, on) => `<div class="card"><button class="look" formaction="/shop/${w.id}" aria-label="${esc(w.title)} 크게 보기"><span class="pic ${isWall(w.kind) ? '' : 'full'}"><img src="/img/${w.img}" alt="" loading="lazy"></span>${isSample(w.id) ? '<span class="tag s">견본</span>' : ''}<strong>${esc(w.title)}</strong><small>${about(w)}</small></button>${way('b', w, '보러 가기', won(w.won), on === 'b')}${w.rent ? way('w', w, '가게에 전시', '무료', on === 'w') : ''}</div>`;
 export const face = (a) => (a.photo ? `<img class="face" src="/img/${a.photo}" alt="">` : `<span class="face" aria-hidden="true">${esc([...a.name][0])}</span>`);
-export const profile = (a, works, link) => `<div class="who">${face(a)}<div><h1>${esc(a.name)}</h1><p>${PLAN[a.plan][0]}</p></div></div>${a.intro ? `<p class="say">${esc(a.intro)}</p>` : ''}${works.length ? `<h2>작품 ${works.length}점</h2>` : ''}<div class="grid">${works.map((w) => card(w, link?.(w))).join('')}</div>`;
+export const profile = (a, works, link) => `<div class="who">${face(a)}<div><h1>${esc(a.name)}</h1><p>${townOf(a)}</p>${a.state === 'on' && !isSample(a.id) ? `<p class="marks">${OK}${grade(works).full ? '<span class="ok full">정식 작가</span>' : ''}</p>` : ''}</div></div>${a.intro ? `<p class="say">${esc(a.intro)}</p>` : ''}${works.length ? `<h2>작품 ${works.length}점</h2>` : ''}<div class="grid">${works.map((w) => card(w, link?.(w))).join('')}</div>`;
 export const agree = `<label class="chk"><input type="checkbox" name="agree" value="1" required><span><a href="/privacy" target="_blank">개인정보 수집</a>에 동의합니다 (필수)</span></label>`;
 // 직거래 안내: 구매자가 사진만 보고 돈을 보내는 일이 없도록, 사는 길목마다 같은 말로 보여준다
 export const SAFE = '<section class="safe"><b><strong class="hot">꼭 실물을 보고</strong> 결정하세요</b><ol><li>작가와 통화합니다</li><li>만나서 작품을 직접 봅니다</li><li><span>마음에 들면 <strong class="hot">그때</strong> 값을 치릅니다</span></li></ol><p><strong class="hot">작품을 보기 전에는 돈을 보내지 마세요.</strong> 사고파는 일은 <strong class="good">작가와 구매자의 직거래</strong>이며, 아트장은 두 분을 이어드릴 뿐 거래에 관여하지 않습니다.</p></section>';
