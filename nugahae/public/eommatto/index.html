@@ -772,7 +772,7 @@ let lo=0;
 const mealRow=t=>`<div class="mrow" role="group" aria-label="하루 몇 끼 드세요">${t?`<p>${t}</p>`:''}${[['w','평일'],['e','주말']].map(([k,n])=>`<div><b>${n}</b>${ORD.map(q=>{const on=S.meals[k].includes(q);return`<button data-g="${k}${q}" class="${on?'on':''}" aria-pressed="${on}" aria-label="${n} ${MN[q]}">${MN[q]}</button>`}).join('')}</div>`).join('')}</div>`;
 function vWeek(){const p=week(off),m=monday(off),from=off===0?tw:off<0?7:0,k=off===0?'이번 주':off===1?'다음 주':'지난주',hasL=[0,1,2,3,4].some(d=>lunchBy(d,off).length),us=ORD.filter(q=>mealsUsed().includes(q)||q===1&&hasL&&mealsUsed().length),td=off<0?[]:todo(off);
   const hasF=off>=0&&stock()>0,can=x=>hasF&&!missX(off,x).length,ok=td.filter(x=>rec(p[x])&&can(x)).length,fn=Object.keys(S.fr).length;
-  const sub=off<0?'이렇게 드셨어요':hasF?`냉장고로 ${ok}끼 돼요`:td.length?`${td.length}끼를 정했어요`:'함께 먹는 끼니가 없어요';
+  const sub=off<0?'이렇게 드셨어요':hasF&&ok?`냉장고로 ${ok}끼 돼요`:td.length?`${td.length}끼를 정했어요`:'함께 먹는 끼니가 없어요';
   const rows=[0,1,2,3,4,5,6].filter(d=>mealsUsed().some(q=>off<0||d<from?p[d+7*q]!==null:isOn(q,d)));
   const dd=d=>`<span class="dd">${DN[d]}<small>${new Date(m.getTime()+d*DAY).getDate()}</small></span>`,cls=d=>`${off===0&&d===tw?'now':''} ${d<from?'past':''} ${d===5?'sat':d===6?'sun':''}`;
   let body;
