@@ -32,7 +32,8 @@ button,input,textarea{font:inherit;letter-spacing:inherit;color:inherit}
 :focus-visible{outline:3px solid #1f5fbf;outline-offset:2px}
 header,main,footer>div{width:100%;margin:0 auto;padding:0 22px}
 header{max-width:1120px;display:flex;justify-content:space-between;align-items:center;min-height:56px;font-weight:700;font-size:15px}
-header a{line-height:48px}header span{color:var(--sub);font-weight:400}.logo{font:800 21px/48px var(--big);letter-spacing:-.05em}
+header a{line-height:48px}header .back{display:flex;align-items:center;gap:6px;min-width:104px;height:50px;padding:0 20px 0 14px;border-radius:25px;background:var(--soft);font-size:17px}.back:active{background:var(--line)}.end{display:flex;align-items:center;justify-content:center;gap:6px;min-height:58px;border-radius:14px;background:var(--soft);font-weight:700;font-size:17px}
+header:has(.back){min-height:76px}@media(min-height:690px) and (max-width:859px){header{padding-top:12px}}header span{color:var(--sub);font-weight:400}.logo{font:800 21px/48px var(--big);letter-spacing:-.05em}
 main{flex:1;max-width:520px;padding-block:10px 44px;display:flex;flex-direction:column;gap:20px}
 main.wide{max-width:1120px}
 /* 첫 화면: 그림은 남는 높이만큼 늘고 줄어, 어떤 휴대폰에서도 한 화면에 맞는다 */
@@ -43,7 +44,7 @@ main.wide{max-width:1120px}
 .home h1{font-size:25px;line-height:1.3}
 .menu{display:flex;flex-direction:column;margin-top:8px}
 .menu a{display:flex;align-items:center;gap:14px;min-height:64px;border-top:1px solid var(--line)}.menu a:first-child{border:0}
-.menu i{flex:none;width:44px;height:44px;border-radius:15px;background:var(--soft);display:grid;place-items:center}.menu a:first-child i{background:var(--y)}
+.menu i{flex:none;width:44px;height:44px;border-radius:15px;background:var(--soft);display:grid;place-items:center}.menu a:nth-child(1) i{background:var(--y)}.menu a:nth-child(2) i{background:#b5d8f7}.menu a:nth-child(3) i{background:#ffc7b0}
 .menu b{display:block;font-size:18px;line-height:1.3}.menu small{display:block;font-size:14px;line-height:1.35;color:var(--sub)}.menu .ar{margin-left:auto;flex:none;color:#8a8a8a}
 .menu a:hover b{text-decoration:underline;text-underline-offset:4px}
 .list{display:flex;flex-direction:column;gap:10px}
@@ -116,14 +117,14 @@ let csp;
 
 export async function page({ title, body, back, step, wide, home, me, desc, img, url, index = false, status = 200, ld }) {
   csp ||= `default-src 'none'; style-src 'sha256-${await hash(css())}'; script-src 'sha256-${await hash(JS)}'; img-src 'self' blob:; font-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`;
-  const d = desc || '우리 동네 작가가 직접 그린 그림을 수수료 없이 작가에게 바로 사는 곳입니다.';
-  const left = back ? `<a href="${back}">← 이전</a>` : `<a class="logo" href="/">${SITE}</a>`;
+  const d = desc || '우리지역 작가가 직접 그린 그림을 수수료 없이 작가에게 바로 사는 곳입니다.';
+  const left = back ? `<a class="back" href="${back}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>이전</a>` : `<a class="logo" href="/">${SITE}</a>`;
   const right = step ? `<span>${step}</span>` : back ? `<a href="/">${SITE}</a>` : me === 'admin' ? '' : `<a href="/me">${me ? '내 페이지' : '작가 로그인'}</a>`;
-  const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title ? `${title} | ${SITE}` : `${SITE} - 우리 동네 작가의 그림`)}</title>
+  const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title ? `${title} | ${SITE}` : `${SITE} - 우리지역 작가의 그림`)}</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#FEE500"><meta name="description" content="${esc(d)}">${index && !cfg.trial ? '' : '<meta name="robots" content="noindex">'}
 <meta property="og:site_name" content="${SITE}"><meta property="og:title" content="${esc(title || SITE)}"><meta property="og:description" content="${esc(d)}">${url ? `<meta property="og:url" content="${esc(url)}"><link rel="canonical" href="${esc(url)}">` : ''}${img ? `<meta property="og:image" content="${esc(img)}">` : ''}
 <link rel="icon" href="/icon.svg"><style>${css()}</style>${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` : ''}</head>
-<body class="${home ? 'home' : ''}"><header>${left}${right}</header><main class="${wide ? 'wide' : ''}">${body}</main>
+<body class="${home ? 'home' : ''}"><header>${left}${right}</header><main class="${wide ? 'wide' : ''}">${body}${wide && back ? `<a class="end" href="${back}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>이전</a>` : ''}</main>
 <footer><div><details><summary>${cfg.trial ? '시험 운영 중 · ' : ''}사업자 정보</summary>디시전에스 · 대표 이덕희 · 사업자등록번호 666-45-01149<br>통신판매업신고 제2026-충북충주-0005호 · 충북 충주시 갱고개로 235-1, 3층<br>${SITE}는 통신판매중개자이며 그림 거래의 당사자가 아닙니다. 그림과 거래에 대한 책임은 판매한 작가에게 있습니다.</details><nav><a href="/terms">이용약관</a><a href="/privacy">개인정보처리방침</a></nav></div></footer><script>${JS}</script></body></html>`;
   return new Response(html.replace(/ (href|src|srcset|action)="\/(?!\/)/g, ` $1="${cfg.prefix}/`), { status, headers: { 'content-type': 'text/html;charset=utf-8', 'content-security-policy': csp, 'x-content-type-options': 'nosniff', 'referrer-policy': 'same-origin', 'cache-control': 'no-store' } });
 }
