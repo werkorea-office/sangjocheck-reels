@@ -68,6 +68,8 @@ create index if not exists holds_artist on holds(artist_id);
 create table if not exists questions (id text primary key, work_id text not null, artist_id text not null, who text not null, note text not null, answer text not null default '', created text not null);
 create index if not exists questions_work on questions(work_id);
 create index if not exists questions_artist on questions(artist_id);
+alter table works add column if not exists split integer not null default 0;
+alter table holds add column if not exists pay integer not null default 0;
 update artists set code = md5(random()::text || id) where code = '';
 alter table works add column if not exists place text not null default '';
 update works set ho = substring(size from '([0-9]{1,3}) *호')::int where ho = -1 and size ~ '[0-9]{1,3} *호';
@@ -123,13 +125,14 @@ async function samples() {
     // 종류가 골고루 섞여 보이도록 그림 사이사이에 끼운다
     for (const [i, [img, kind, title, material, size, w, h, ho, won, rent, stock, a]] of SAMPLE_MORE.entries())
       await tx`insert into dongnehwaga.works (id, artist_id, kind, title, size, w, h, ho, material, won, rent, stock, place, img, created) values (${"sample" + img}, ${"samplea" + a}, ${kind}, ${title}, ${size}, ${w}, ${h}, ${ho}, ${material}, ${won}, ${rent}, ${stock}, ${img === "jar" || img === "mist" ? "연수동 견본 카페" : ""}, ${`sample${img}.jpeg`}, ${`2026-01-${20 - [0, 4, 1, 6, 2, 7, 3, 8, 5][i]}T12`}) on conflict (id) do update set rent = excluded.rent, place = excluded.place`;
+    await tx`update dongnehwaga.works set split = 1 where id like 'sample%' and stock = 1 and split = 0`;
   });
 }
 
 let ready: Promise<string> | undefined;
 async function prepare() {
   // 마지막에 더한 칸이 없으면 처음이거나 예전 모양이다. 모든 문장이 "없으면 만들기"라 다시 돌려도 자료는 그대로다
-  const [t] = await sql`select 1 as ok from information_schema.columns where table_schema = 'dongnehwaga' and table_name = 'questions' and column_name = 'answer'`;
+  const [t] = await sql`select 1 as ok from information_schema.columns where table_schema = 'dongnehwaga' and table_name = 'holds' and column_name = 'pay'`;
   if (!t) await sql.begin(async (tx) => { await tx`select pg_advisory_xact_lock(20261224)`; await tx.unsafe(SCHEMA); });
   await sql`insert into dongnehwaga.settings values ('pepper', ${randomBytes(24).toString("hex")}) on conflict do nothing`;
   await samples();
