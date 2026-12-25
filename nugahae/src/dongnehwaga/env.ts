@@ -5,6 +5,7 @@ import { clientIp } from "@/lib/server/rateLimit";
 import app from "./index.js";
 import { cfg } from "./view.js";
 import { CITIES } from "./city.js";
+import { IMAGES, moveImages, storeOk } from "./store";
 
 // 동네화가는 Cloudflare D1/R2 모양으로 짠 프로그램이다. 여기서 누가해의 Postgres로 이어준다.
 // 표는 모두 dongnehwaga 스키마 안에만 만든다(누가해·엄마또 표와 섞이지 않게).
@@ -115,11 +116,6 @@ const DB = {
   prepare: (q: string) => new Statement(translate(q)),
   batch: (list: Statement[]) => sql.begin(async (tx) => { const out = []; for (const s of list) out.push({ results: [...(await tx.unsafe(s.q, s.args))] }); return out; }),
 };
-const IMAGES = {
-  async put(key: string, data: Uint8Array, o: { httpMetadata: { contentType: string } }) { await sql`insert into dongnehwaga.images values (${key}, ${o.httpMetadata.contentType}, ${Buffer.from(data)})`; },
-  async get(key: string) { const [r] = await sql`select type, data from dongnehwaga.images where key = ${key}`; return r ? { body: new Uint8Array(r.data), httpMetadata: { contentType: r.type as string } } : null; },
-  async delete(key: string) { await sql`delete from dongnehwaga.images where key = ${key}`; },
-};
 
 // 견본(시험 운영에서만 보임). [그림 파일, 제목, 재료, 가로, 세로, 호, 그림값, 빌려주는 값, 작가]
 const SAMPLE_ARTISTS: [string, number, string][] = [["견본 작가 가", 10, "호수와 하늘을 그립니다.\\n같은 자리를 계절마다 다시 찾아갑니다."], ["견본 작가 나", 10, "우리 동네의 밤과 겨울을 그립니다."], ["견본 작가 다", 6, "일을 마친 저녁마다 꽃과 정물을 그립니다."], ["견본 작가 라", 10, "흙을 빚어 매일 쓰는 그릇을 만듭니다."], ["견본 작가 마", 6, "이른 새벽과 늦은 밤을 흑백으로 담습니다."], ["견본 작가 바", 6, "한글을 붓으로 씁니다."], ["견본 작가 사", 10, "나무와 천, 돌로 오래 두고 볼 것을 만듭니다."]];
@@ -174,7 +170,11 @@ const ORIGINS = ["https://sangjocheck.co.kr", "https://www.sangjocheck.co.kr", "
 const HANJUM = process.env.HANJUM_BASE ?? "https://hanjum.kr";
 const HANJUM_LIVE = true;
 
+// 사진 창고 점검(1분에 한 번만 실제로 본다)
+let seen = { at: 0, v: "" };
+async function health() { if (Date.now() - seen.at > 60_000) { await pepper(); seen = { at: Date.now(), v: `store ${await storeOk()} / left ${(await sql`select count(*)::int n from dongnehwaga.images`)[0].n}` }; } return new Response(seen.v, { headers: { "cache-control": "no-store" } }); }
 export async function handle(req: Request, own = false) {
+  if (own && new URL(req.url).pathname.endsWith("/health")) return health();
   if (!own && HANJUM_LIVE) {
     const u = new URL(req.url);
     return new Response(null, { status: req.method === "GET" || req.method === "HEAD" ? 308 : 303, headers: { location: HANJUM + (u.pathname.replace(/^.*?\/dongnehwaga(?=\/|$)/, "") || "/") + u.search } });
@@ -190,4 +190,5 @@ export async function handle(req: Request, own = false) {
 export async function cleanup() {
   await pepper();
   await app.scheduled(undefined, { DB, IMAGES });
+  await moveImages();
 }
