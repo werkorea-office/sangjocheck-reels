@@ -32,7 +32,7 @@ const others = async (c, id) => {
   return l.length ? `<h2>다른 작가의 작품도 보세요</h2><div class="grid">${l.map((w) => card(w)).join('')}</div>` : '';
 };
 // 작가에게 보여주는 핵심: 왜 많이 보내야 하는가
-const WHY = `<section class="why"><b>내 지인은 내 작품을<br>안 살 수 있습니다.<br><em>하지만 다른 작가의 지인은<br>살 수 있습니다.</em></b><div><span>내가 보낸 분</span><i></i><span>다른 작가 작품도 봅니다</span></div><div><span>다른 작가가 보낸 분</span><i></i><span>내 작품도 봅니다</span></div><p>작가 30명이 50명씩 보내면 모두 1,500명에게 전하는 셈입니다. 혼자 보내면 50명입니다.</p><p><em>많이 알린 작가는 자기 분야 맨 위에 보입니다.</em> 최근 ${SPAN}일 동안 내 링크로 들어온 사람이 많은 순서로, ${TOP_MIN}명부터 분야마다 ${TOP}명까지 보입니다. 초대한 동료가 확인되면 ${PAL}명으로 셉니다.</p></section>`;
+const WHY = `<section class="why"><b>내 지인은 이미<br>내 작품을 갖고 있습니다.<br><em>내 다음 구매자는<br>다른 작가의 지인입니다.</em></b><div><span>내가 보낸 분</span><i></i><span>다른 작가 작품도 봅니다</span></div><div><span>다른 작가가 보낸 분</span><i></i><span>내 작품도 봅니다</span></div><p>작가 30명이 50명씩 보내면 모두 1,500명에게 전하는 셈입니다. 혼자 보내면 50명입니다.</p><p><em>많이 알린 작가는 자기 분야 맨 위에 보입니다.</em> 최근 ${SPAN}일 동안 내 링크로 들어온 사람이 많은 순서로, ${TOP_MIN}명부터 분야마다 ${TOP}명까지 보입니다. 초대한 동료가 확인되면 ${PAL}명으로 셉니다.</p></section>`;
 // 구매자에게 보이는 작가. 견본은 시험 운영에서만 보인다
 // 열린 지역의 작가만 보인다. 모으는 중인 지역(soon)은 승인된 작가가 CITY_MIN명이 되는 순간 저절로 열린다
 const keysOf = (stage) => Object.keys(CITIES).filter((k) => stageOf(k) === stage), quoted = (l) => l.map((k) => `'${k}'`).join(', ');
