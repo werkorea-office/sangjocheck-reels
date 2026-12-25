@@ -29,7 +29,10 @@ const ranking = async (c, k, r) => (await c.db.prepare(`SELECT a.id, a.name, ${S
 const topWorks = async (c, k, r) => (await Promise.all((await ranking(c, k, r)).filter((x) => x.score >= TOP_MIN).slice(0, TOP).map((x) => c.db.prepare(`SELECT w.*, a.name artist, ${LIKES} FROM works w JOIN artists a ON a.id = w.artist_id WHERE w.artist_id = ? AND w.state = 'on'${k ? ' AND w.kind = ?' : ''} ORDER BY w.created DESC LIMIT 1`).bind(x.id, ...(k ? [k] : [])).first()))).filter(Boolean);
 // 한 작가의 지인이 와서 다른 작가의 작품까지 보게 한다. 작가마다 한 점씩, 볼 때마다 섞는다
 const others = async (c, id) => {
-  const { results } = await c.db.prepare(`SELECT w.*, a.name artist, ${LIKES} FROM works w JOIN artists a ON a.id = w.artist_id WHERE ${OPEN} AND ${FILL} AND w.state = 'on' AND w.artist_id <> ? ORDER BY ${REAL_FIRST}, RANDOM() LIMIT 40`).bind(today(), id).all(), l = [...new Map(results.map((w) => [w.artist_id, w])).values()].slice(0, 4);
+  // 아무 데나 한 곳을 짚어 거기서부터 꺼낸다(작품 번호는 무작위 글자라 고르게 섞인다)
+  const at = rid(6), some = (op) => c.db.prepare(`SELECT w.*, a.name artist FROM works w JOIN artists a ON a.id = w.artist_id WHERE w.live = 1 AND w.state = 'on' AND w.city IN (${c.inTowns}) AND w.artist_id <> ? AND w.id NOT LIKE 'sample%' AND w.id ${op} ? ORDER BY w.id LIMIT 40`).bind(id, at).all().then((r) => r.results);
+  c.inTowns = quoted(await openCities(c)); let real = await some('>='); if (real.length < 40) real = [...real, ...await some('<')];
+  const mix = (x) => x.map((w) => [Math.random(), w]).sort((a, b) => a[0] - b[0]).map((x) => x[1]), l = [...new Map([...mix(real), ...mix((await samples(c)).filter((w) => w.artist_id !== id && w.state === 'on'))].map((w) => [w.artist_id, w])).values()].slice(0, 4);
   return l.length ? `<h2>다른 작가의 작품도 보세요</h2><div class="grid">${l.map((w) => card(w)).join('')}</div>` : '';
 };
 // 작가에게 보여주는 핵심: 왜 많이 보내야 하는가
@@ -45,11 +48,25 @@ const wide = () => joinable().length > 6;
 const placeOf = (addr, given) => { const l = citiesIn(addr); if (l.length === 1) return l[0]; if (l.length > 1) { if (l.includes(given)) return given; throw new Bad('이름이 같은 곳이 있습니다. 아래에서 지역을 골라주세요.'); } throw new Bad('시나 군 이름부터 적어주세요. 예) 충주시 연수동'); };
 const joinable = () => [...keysOf('open'), ...keysOf('soon')];
 // 가까운 지역부터: 우리 지역(마지막에 고른 지역) → 거리가 가까운 순서
-const NEAR = (home, towns) => `CASE a.city ${byNear(home, new Set([home, ...towns])).map((k, i) => `WHEN '${k}' THEN ${i}`).join(' ')} ELSE 999 END`, AT = (r) => (r ? ` AND a.city = '${r}'` : '');
+const NEAR = (l) => `CASE w.city ${l.map((k, i) => `WHEN '${k}' THEN ${i}`).join(' ')} ELSE 999 END`;
+const AT = (r) => (r ? ` AND a.city = '${r}'` : '');
 const OPEN = { toString: () => `a.state = 'on' AND a.until >= ? AND ${CITY_OPEN}${cfg.trial ? '' : " AND a.id NOT LIKE 'sample%'"}` };
-const REAL_FIRST = "CASE WHEN w.id LIKE 'sample%' THEN 1 ELSE 0 END";
+// ───────── 작품 목록. 작품이 많아져도 전부 훑지 않게, 작품마다 지역(city), 작가가 열려 있는지(live), 좋아요 수(likes)를 적어둔다.
+// 이 세 칸은 저장소의 방아쇠(trigger)가 맞춰 두므로 여기서는 읽기만 한다.
+// 지역·종류·크기마다 몇 점인지는 한 번에 세어 두고 쓴다. 작품이 BIG점을 넘으면 5분 동안 다시 세지 않는다
+const BIG = 20000, KEEP = 300e3; let tally = { at: 0, rows: [], all: 0 };
+const counts = async (c) => (c.tally ||= await (async () => {
+  if (tally.all >= BIG && Date.now() - tally.at < KEEP) return tally.rows;
+  const rows = (await c.db.prepare("SELECT w.city, w.kind, w.ho, w.state, COUNT(*) n, SUM(w.stock) stock FROM works w WHERE w.live = 1 AND w.id NOT LIKE 'sample%' GROUP BY w.city, w.kind, w.ho, w.state").all()).results.map((x) => ({ ...x, ho: +x.ho, n: +x.n, stock: +x.stock }));
+  tally = { at: Date.now(), rows, all: rows.reduce((n, x) => n + x.n, 0) }; return rows;
+})());
+const reals = async (c) => { const t = new Set(await openCities(c)); return (await counts(c)).filter((x) => t.has(x.city)); };
 // 견본은 진짜 작품이 올라온 만큼 같은 종류에서 한 점씩 저절로 빠진다. 다 차면 견본은 하나도 보이지 않는다
-const FILL = { toString: () => `(w.id NOT LIKE 'sample%' OR w.id IN (SELECT s.id FROM works s LEFT JOIN (SELECT r.kind, COUNT(*) n FROM works r JOIN artists z ON z.id = r.artist_id WHERE r.id NOT LIKE 'sample%' AND r.state = 'on' AND z.state = 'on' AND ${String(CITY_OPEN).replaceAll('a.city', 'z.city')} GROUP BY r.kind) g ON g.kind = s.kind WHERE s.id LIKE 'sample%' AND (SELECT COUNT(*) FROM works t WHERE t.kind = s.kind AND t.id LIKE 'sample%' AND t.id >= s.id) > COALESCE(g.n, 0)))` };
+const samples = async (c) => (c.samples ||= !cfg.trial ? [] : await (async () => {
+  const l = (await c.db.prepare(`SELECT w.*, a.name artist, a.visit * a.trust visit FROM works w JOIN artists a ON a.id = w.artist_id WHERE w.id LIKE 'sample%' ORDER BY w.id`).all()).results, real = {};
+  for (const x of await reals(c)) if (x.state === 'on') real[x.kind] = (real[x.kind] || 0) + x.n;
+  return l.filter((w) => { const k = l.filter((x) => x.kind === w.kind); return k.length - k.indexOf(w) > (real[w.kind] || 0); });
+})());
 
 class Bad extends Error {}
 const to = (u, cookie) => new Response(null, { status: 303, headers: { location: cfg.prefix + u, ...(cookie ? { 'set-cookie': cookie } : {}) } });
@@ -142,7 +159,7 @@ ${o.bg || o.room ? (o.pick ? '' : `<button type="button" class="go line" data-wa
 const GIFT = [[10, '10만 원까지'], [30, '30만 원까지'], [100, '100만 원까지'], [0, '상관없어요']];
 on('GET', '/for/:k', async (c, k) => {
   const d = Object.hasOwn(DAYS, k) && DAYS[k]; if (!d) return missing(c);
-  const { results } = await c.db.prepare(`SELECT w.*, a.name artist, ${LIKES} FROM works w JOIN artists a ON a.id = w.artist_id WHERE ${OPEN} AND ${FILL} AND w.state = 'on' ORDER BY ${REAL_FIRST}, ${NEAR(c.home, await openCities(c))}, w.created DESC LIMIT 200`).bind(today()).all();
+  const { list: results } = await listing(c, true, [], 1, 200, '');
   const real = results.filter((w) => !isSample(w.id)), pool = real.length >= 4 ? real : results, about = { title: d.t, back: '/', index: true, url: `${c.base}/for/${k}`, desc: '사지 않아도 됩니다. 우리지역 작가의 작품을 내 벽에 먼저 걸어보세요.' };
   const none = `<p>아직 맞는 작품이 없습니다. 원하는 작품을 작가에게 부탁해 보세요.</p>${row('/ask', '작품 부탁하기', '작가들이 값과 날짜를 답합니다')}`;
   if (k === 'gift') {
@@ -157,20 +174,38 @@ on('GET', '/', async (c) => { const my = await myWall(c), n = await wallCount(c)
 // 고른 크기들: ?ho=10&ho=20. 있는 크기만 보여주므로 골랐는데 비는 일이 없다.
 const picked = (c) => [...new Set(c.url.searchParams.getAll('ho').filter((x) => /^-?\d{1,3}$/.test(x)).map(Number))].slice(0, 30);
 const query = (hos, p, k, r, s) => { const q = [...(s ? ['s=like'] : []), ...(r ? [`r=${r}`] : []), ...(k ? [`k=${k}`] : []), ...hos.map((h) => `ho=${h}`), ...(p > 1 ? [`p=${p}`] : [])].join('&'); return q ? `?${q}` : ''; };
-const sizesOf = async (c, k, r) => (await c.db.prepare(`SELECT w.ho, COUNT(*) n FROM works w JOIN artists a ON a.id = w.artist_id WHERE ${OPEN} AND ${FILL} AND w.state = 'on' AND w.kind IN ('paint', 'photo', 'letter')${k ? ' AND w.kind = ?' : ''}${AT(r)} GROUP BY w.ho ORDER BY CASE WHEN w.ho < 0 THEN 999 ELSE w.ho END`).bind(today(), ...(k ? [k] : [])).all()).results;
+const seen1 = async (c, r) => [...await reals(c), ...(await samples(c)).map((w) => ({ city: w.city, kind: w.kind, ho: +w.ho, state: w.state, n: 1, stock: +w.stock }))].filter((x) => !r || x.city === r);
+const sizesOf = async (c, k, r) => { const m = new Map(); for (const x of await seen1(c, r)) if (x.state === 'on' && (k ? x.kind === k : isWall(x.kind))) m.set(x.ho, (m.get(x.ho) || 0) + x.n); return [...m].map(([ho, n]) => ({ ho, n })).sort((a, b) => (a.ho < 0 ? 999 : a.ho) - (b.ho < 0 ? 999 : b.ho)); };
 const PUT = Object.keys(KIND).filter((k) => !isWall(k));
 const nameOf = (x) => KIND[x] || hoLabel(x);
-const putsOf = async (c) => (await c.db.prepare(`SELECT w.kind ho, SUM(w.stock) n FROM works w JOIN artists a ON a.id = w.artist_id WHERE ${OPEN} AND ${FILL} AND w.state = 'on' AND w.kind IN ('pottery', 'craft', 'statue') GROUP BY w.kind`).bind(today()).all()).results.sort((a, b) => PUT.indexOf(a.ho) - PUT.indexOf(b.ho));
+const putsOf = async (c) => { const m = new Map(); for (const x of await seen1(c)) if (x.state === 'on' && !isWall(x.kind)) m.set(x.kind, (m.get(x.kind) || 0) + x.stock); return [...m].map(([ho, n]) => ({ ho, n })).sort((a, b) => PUT.indexOf(a.ho) - PUT.indexOf(b.ho)); };
 const WALL_FIRST = "CASE WHEN w.kind IN ('paint', 'photo', 'letter') THEN 0 ELSE 1 END";
+// 순서: 파는 작품 → 팔린 작품 → 견본. 그 안에서 가까운 지역부터. like면 좋아요가 있는 작품이 먼저
+// 앞에서 몇 점인지 이미 세어 두었으므로, 이번 쪽에 걸리는 지역의 작품만 꺼낸다
 async function listing(c, open, want, p, n, k, skip = [], r = '', like = false) {
   const hos = want.filter((x) => typeof x === 'number'), puts = want.filter((x) => typeof x === 'string'), marks = (l) => l.map(() => '?').join(', ');
+  const fits = (x) => (!k || x.kind === k) && (!want.length || (isWall(x.kind) && hos.includes(+x.ho)) || puts.includes(x.kind)) && (!r || x.city === r);
   const any = [...(hos.length ? [`(w.kind IN ('paint', 'photo', 'letter') AND w.ho IN (${marks(hos)}))`] : []), ...(puts.length ? [`w.kind IN (${marks(puts)})`] : [])];
-  const where = `${open ? " AND w.state = 'on'" : ''}${k ? ' AND w.kind = ?' : ''}${any.length ? ` AND (${any.join(' OR ')})` : ''}${skip.length ? ` AND w.id NOT IN (${marks(skip)})` : ''}${AT(r)}`;
-  const { results } = await c.db.prepare(`SELECT w.*, a.name artist, a.city, ${LIKES} FROM works w JOIN artists a ON a.id = w.artist_id WHERE ${OPEN} AND ${FILL}${where} ORDER BY ${REAL_FIRST}, CASE WHEN w.state = 'sold' THEN 1 ELSE 0 END, ${like ? 'likes DESC, ' : ''}${NEAR(c.home, await openCities(c))}, ${WALL_FIRST}, w.created DESC LIMIT ? OFFSET ?`).bind(today(), ...(k ? [k] : []), ...hos, ...puts, ...skip, n + 1, (p - 1) * n).all();
-  return { list: results.slice(0, n), more: results.length > n };
+  const where = `${k ? ' AND w.kind = ?' : ''}${any.length ? ` AND (${any.join(' OR ')})` : ''}${skip.length ? ` AND w.id NOT IN (${marks(skip)})` : ''} AND w.id NOT LIKE 'sample%'`, args = [...(k ? [k] : []), ...hos, ...puts, ...skip.map((w) => w.id)];
+  const towns = byNear(c.home, await openCities(c)).filter((x) => !r || x === r), rows = (await counts(c)).filter(fits), out = []; let from = (p - 1) * n, need = n + 1;
+  const pull = async (state, cities, extra, order, off) => { if (!cities.length || need <= 0) return []; const l = (await c.db.prepare(`SELECT w.*, a.name artist FROM works w JOIN artists a ON a.id = w.artist_id WHERE w.live = 1 AND w.state = ? AND w.city IN (${quoted(cities)})${extra}${where} ORDER BY ${order} LIMIT ${need} OFFSET ${off}`).bind(state, ...args).all()).results; need -= l.length; out.push(...l); return l; };
+  for (const state of open ? ['on'] : ['on', 'sold']) {
+    if (need <= 0) break; let extra = '', has = Object.fromEntries(towns.map((x) => [x, 0]));
+    for (const x of rows) if (x.state === state && x.city in has) has[x.city] += x.n; for (const w of skip) if (w.state === state && fits(w) && w.city in has) has[w.city]--;
+    if (like) {
+      const liked = Object.fromEntries((await c.db.prepare(`SELECT w.city, COUNT(*) n FROM works w WHERE w.live = 1 AND w.likes > 0 AND w.state = ? AND w.city IN (${quoted(towns)})${where} GROUP BY w.city`).bind(state, ...args).all()).results.map((x) => [x.city, +x.n])), all = Object.values(liked).reduce((a, b) => a + b, 0);
+      if (from < all) { await pull(state, towns, ' AND w.likes > 0', `w.likes DESC, ${NEAR(towns)}, w.created DESC, w.id`, from); from = 0; } else from -= all;
+      extra = ' AND w.likes = 0'; for (const x of towns) has[x] -= liked[x] || 0;
+    }
+    if (need <= 0) break;
+    const l = []; let before = 0, first = -1; for (const x of towns) { if (has[x] <= 0) continue; if (before + has[x] > from && before < from + need) { if (first < 0) first = before; l.push(x); } before += has[x]; }
+    if (l.length) { await pull(state, l, extra, `${NEAR(l)}, ${WALL_FIRST}, w.created DESC, w.id`, from - first); from = 0; } else from = Math.max(0, from - before);
+  }
+  if (need > 0) out.push(...(await samples(c)).filter((w) => fits(w) && !skip.some((x) => x.id === w.id)).sort((a, b) => (like ? b.likes - a.likes : 0) || isWall(b.kind) - isWall(a.kind) || (a.created < b.created ? 1 : -1)).slice(from, from + need));
+  return { list: out.slice(0, n), more: out.length > n };
 }
 const chips = (sizes, hos, k, r, s) => (sizes.length > 1 ? `<nav class="chips" aria-label="크기로 고르기 (여러 개 고를 수 있습니다)"><a class="chip" href="/art${query([], 1, k, r, s)}" ${hos.length ? '' : 'aria-current="true"'}>모두<small>전체 크기</small></a>${[...sizes].sort((a, b) => hos.includes(b.ho) - hos.includes(a.ho)).map((x) => { const on = hos.includes(x.ho); return `<a class="chip" href="/art${query(on ? hos.filter((h) => h !== x.ho) : [...hos, x.ho], 1, k, r, s)}" ${on ? 'aria-current="true"' : ''}>${hoLabel(x.ho)}<small>${hoSize(x.ho) || '&nbsp;'}</small></a>`; }).join('')}</nav>` : '');
-const kindsOf = async (c, r) => { const has = new Set((await c.db.prepare(`SELECT DISTINCT w.kind FROM works w JOIN artists a ON a.id = w.artist_id WHERE ${OPEN} AND ${FILL}${AT(r)}`).bind(today()).all()).results.map((x) => x.kind)); return Object.keys(KIND).filter((k) => has.has(k)); };
+const kindsOf = async (c, r) => { const has = new Set((await seen1(c, r)).map((x) => x.kind)); return Object.keys(KIND).filter((k) => has.has(k)); };
 const kindNav = (kinds, k, r, s) => (kinds.length > 1 ? `<nav class="kinds" aria-label="종류로 고르기">${[['', '모두'], ...kinds.map((x) => [x, KIND[x]])].map(([x, t]) => `<a class="chip" href="/art${query([], 1, x, r, s)}" ${x === k ? 'aria-current="true"' : ''}>${t}</a>`).join('')}</nav>` : '');
 const tabs = (artist) => `<nav class="tabs" aria-label="보는 방법"><a href="/art" ${artist ? '' : 'aria-current="page"'}>작품 보기</a><a href="/artists" ${artist ? 'aria-current="page"' : ''}>작가로 찾기</a></nav>`;
 // 열린 지역이 둘이 넘으면 지역 단추가 나온다. 고른 지역은 기억해 두고 다음에 먼저 보여준다
@@ -188,7 +223,7 @@ on('GET', '/art', async (c) => {
   const p = pageNo(c), hos = picked(c), towns = await openCities(c), at = c.url.searchParams.get('r'), r = towns.length > 1 && towns.includes(at) ? at : ''; if (r) c.home = r;
   const kinds = await kindsOf(c, r), ask = c.url.searchParams.get('k') || '', k = kinds.includes(ask) ? ask : '', like = c.url.searchParams.get('s') === 'like';
   // 크기는 벽에 거는 작품 한 종류를 골랐을 때만 묻는다
-  const by = k || (kinds.length === 1 ? kinds[0] : ''), top = hos.length || like ? [] : await topWorks(c, k, c.home), [sizes, { list, more }] = await Promise.all([isWall(by) ? sizesOf(c, by, r) : [], listing(c, false, hos, p, 24, k, top.map((w) => w.id), r, like)]), lead = like && list.length ? `<div><h2>${r ? CITIES[r].n : '전국'}에서 좋아요가 많은 작품</h2><p class="sub">${list.some((w) => +w.likes) ? '마음에 든 사람이 많은 순서입니다. 작품을 평가한 순위가 아닙니다.' : '아직 좋아요를 모으는 중입니다. 마음에 드는 작품에 먼저 눌러주세요.'}</p></div>` : p === 1 && top.length ? `<h2>${towns.length > 1 ? `${CITIES[c.home].n}에서 ` : ''}한점을 많이 알린 작가</h2><p class="sub">작가가 보낸 링크로 온 사람이 많은 순서입니다. 작품을 평가한 순위가 아닙니다.</p><div class="grid">${top.map((w) => card(w)).join('')}</div>${list.length ? '<h2>새로 올라온 작품</h2>' : ''}` : '';
+  const by = k || (kinds.length === 1 ? kinds[0] : ''), top = hos.length || like ? [] : await topWorks(c, k, c.home), [sizes, { list, more }] = await Promise.all([isWall(by) ? sizesOf(c, by, r) : [], listing(c, false, hos, p, 24, k, top, r, like)]), lead = like && list.length ? `<div><h2>${r ? CITIES[r].n : '전국'}에서 좋아요가 많은 작품</h2><p class="sub">${list.some((w) => +w.likes) ? '마음에 든 사람이 많은 순서입니다. 작품을 평가한 순위가 아닙니다.' : '아직 좋아요를 모으는 중입니다. 마음에 드는 작품에 먼저 눌러주세요.'}</p></div>` : p === 1 && top.length ? `<h2>${towns.length > 1 ? `${CITIES[c.home].n}에서 ` : ''}한점을 많이 알린 작가</h2><p class="sub">작가가 보낸 링크로 온 사람이 많은 순서입니다. 작품을 평가한 순위가 아닙니다.</p><div class="grid">${top.map((w) => card(w)).join('')}</div>${list.length ? '<h2>새로 올라온 작품</h2>' : ''}` : '';
   return page({ cookie: at ? `dnhr=${r || 'all'}; Path=${cfg.prefix || '/'}; HttpOnly; Secure; SameSite=Lax; Max-Age=15552000` : '', title: k ? `${KIND[k]} 고르기` : '작품 고르기', wide: true, back: p > 1 ? `/art${query(hos, p - 1, k, r, like)}` : '/', step: '1 / 3', index: p === 1 && !hos.length && !like, url: c.base + '/art' + query([], 1, k, r), body: list.length || lead ? `<h1>마음에 드는 작품을 눌러주세요</h1>${tabs(false)}${sortNav(hos, k, r, like)}${cityNav(towns, r, like)}${kindNav(kinds, k, r, like)}${chips(sizes, hos, k, r, like)}${lead}<div class="grid">${list.map((w) => card(towns.length > 1 ? { ...w, at: CITIES[w.city].n } : w)).join('')}</div>${more ? `<a class="pick" href="/art${query(hos, p + 1, k, r, like)}"><span>작품 더 보기</span><span>→</span></a>` : ''}<a class="text" href="${cityPath(k, c.home)}">${aboutOf(c.home, k)[0]} 안내</a>` : hos.length || p > 1 ? `<h1>고르신 크기의 작품이 모두 나갔습니다</h1><a class="go" href="/art">모든 작품 보기</a>` : `<h1>첫 전시를 준비하고 있습니다</h1><p>곧 우리지역 작가의 작품이 올라옵니다.</p><a class="go dark" href="/">처음으로</a>` });
 });
 // 검색에서 찾아오는 화면: 지역 + 종류. 진짜 작품이 있을 때만 검색에 알린다
@@ -224,8 +259,8 @@ const city = async (c, at, k = '') => {
 const ANY_CITY = `/(${Object.keys(CITIES).join('|')})`; on('GET', ANY_CITY, (c, at) => city(c, at)); on('GET', `${ANY_CITY}/:k`, (c, at, k) => city(c, at, k));
 on('GET', '/artists', async (c) => {
   const q = (c.url.searchParams.get('q') || '').trim().slice(0, 20), like = `%${q.toLowerCase().replace(/\s+/g, '').replace(/[\\%_]/g, '\\$&')}%`;
-  const { results } = await c.db.prepare(`SELECT a.id, a.name, a.photo, a.town, a.city, (SELECT COUNT(*) FROM works WHERE artist_id = a.id) n FROM artists a WHERE ${OPEN} AND (a.id NOT LIKE 'sample%' OR a.id IN (SELECT w.artist_id FROM works w WHERE w.id LIKE 'sample%' AND ${FILL})) AND LOWER(REPLACE(a.name, ' ', '')) LIKE ? ESCAPE '\\' ORDER BY CASE WHEN a.id LIKE 'sample%' THEN 1 ELSE 0 END, a.name LIMIT 200`).bind(today(), like).all();
-  const made = {}; for (const x of results.length ? (await c.db.prepare(`SELECT DISTINCT w.artist_id, w.kind FROM works w JOIN artists a ON a.id = w.artist_id WHERE ${OPEN}`).bind(today()).all()).results : []) (made[x.artist_id] ||= []).push(x.kind);
+  const { results } = await c.db.prepare(`SELECT a.id, a.name, a.photo, a.town, a.city, (SELECT COUNT(*) FROM works WHERE artist_id = a.id) n FROM artists a WHERE ${OPEN} AND (a.id NOT LIKE 'sample%' OR a.id IN (${quoted(['', ...new Set((await samples(c)).map((w) => w.artist_id))])})) AND LOWER(REPLACE(a.name, ' ', '')) LIKE ? ESCAPE '\\' ORDER BY CASE WHEN a.id LIKE 'sample%' THEN 1 ELSE 0 END, a.name LIMIT 200`).bind(today(), like).all();
+  const made = {}; for (const x of results.length ? (await c.db.prepare(`SELECT DISTINCT w.artist_id, w.kind FROM works w WHERE w.artist_id IN (${results.map(() => '?').join(', ')})`).bind(...results.map((x) => x.id)).all()).results : []) (made[x.artist_id] ||= []).push(x.kind);
   return page({ title: '작가 찾기', wide: true, back: '/', step: '1 / 3', index: !q, url: c.base + '/artists', body: `<h1>어떤 작가를 찾으세요?</h1>${tabs(true)}<form class="find" action="/artists" role="search"><input type="search" name="q" value="${esc(q)}" maxlength="20" placeholder="작가 이름" aria-label="작가 이름" enterkeyhint="search"><button class="go">찾기</button></form>${results.length ? `<div>${results.map((a) => `<a class="man" href="/artist/${a.id}">${face(a)}<span><b>${esc(a.name)}</b><span class="sub">${townOf(a)}${made[a.id] ? ` · ${Object.keys(KIND).filter((k) => made[a.id].includes(k)).map((k) => KIND[k]).join(', ')}` : ''}</span></span><span>작품 ${a.n}점</span></a>`).join('')}</div>` : `<p>${q ? `‘${esc(q)}’ 작가를 찾지 못했습니다. 이름 일부만 적어보세요.` : '아직 작가가 없습니다.'}</p>${q ? '<a class="text" href="/artists">모든 작가 보기</a>' : ''}`}${row('/card', '아는 작가를 초대해 주세요', '초대 카드 보내기')}` });
 });
 // 누가, 왜 만들었는지. 작품 이야기가 없으면 작가의 한마디
@@ -525,9 +560,11 @@ form('/wall', async (c, v, e) => {
   const id = rid(12); await c.db.prepare('INSERT INTO walls (id, img, span, won, phone, city, created) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(id, img, span, n, p, city, kst()).run();
   return to(`/wall/${id}?new=1`, `dnhl=${id}; Path=${cfg.prefix || '/'}; HttpOnly; Secure; SameSite=Lax; Max-Age=${WALL_DAYS * 86400}`);
 });
+// 새로 올라온 벽 작품
+const freshWalls = async (c, where, n) => (await c.db.prepare(`SELECT w.*, a.name artist, a.visit * a.trust visit FROM works w JOIN artists a ON a.id = w.artist_id WHERE w.live = 1 AND w.state = 'on' AND w.id NOT LIKE 'sample%' AND w.kind IN ('paint', 'photo', 'letter') AND w.city IN (${quoted(await openCities(c))}) AND ${where} ORDER BY w.created DESC LIMIT ${n}`).all()).results;
 // 아직 걸린 작품이 없을 때 스스로 걸어보는 작품: 예산에 맞는 것부터
 const fitsWall = async (c, n) => {
-  const { results } = await c.db.prepare(`SELECT w.*, a.name artist, a.visit * a.trust visit FROM works w JOIN artists a ON a.id = w.artist_id WHERE ${OPEN} AND ${FILL} AND w.state = 'on' AND w.kind IN ('paint', 'photo', 'letter') AND w.w > 0 ORDER BY ${REAL_FIRST}, w.created DESC LIMIT 200`).bind(today()).all();
+  const results = (await freshWalls(c, 'w.w > 0', 200)).concat((await samples(c)).filter((w) => w.state === 'on' && isWall(w.kind) && +w.w > 0));
   const ok = results.filter((w) => (n < 0 ? w.rent > 0 : !n || w.won <= n)); return (ok.length ? ok : results).sort((a, b) => isSample(a.id) - isSample(b.id) || b.w - a.w).slice(0, 12);
 };
 // 견본: 시험 운영에서만 보이며 저장하지 않는다
@@ -549,7 +586,7 @@ on('GET', '/wall/:id', async (c, id) => {
 // ───────── 가게 벽 구독(시범): 직접 고르는 임대는 그대로 두고, 작가가 고르기부터 바꾸기까지 맡는 길을 따로 둔다. 가게를 찾는 것도 맡는 것도 작가라서 운영자가 할 일이 없다. 시범 동안 한점은 돈을 받지 않는다
 const PLANS = [[3, 9, '작은 가게'], [5, 15, '카페, 식당'], [0, 0, '병원, 회사']], planText = (n) => (+n ? `작품 ${n}점, 월 ${PLANS.find(([x]) => x === +n)?.[1]}만 원` : '더 많이, 상의해서');
 form('/space', async (c, v, e) => {
-  const { results } = await c.db.prepare(`SELECT w.*, a.name artist FROM works w JOIN artists a ON a.id = w.artist_id WHERE ${OPEN} AND ${FILL} AND w.state = 'on' AND w.rent > 0 AND w.won <= 150 AND w.kind IN ('paint', 'photo', 'letter') AND w.w > 0 ORDER BY ${REAL_FIRST}, w.created DESC LIMIT 60`).bind(today()).all(), l = results.sort((a, b) => isSample(a.id) - isSample(b.id) || (a.kind === 'photo') - (b.kind === 'photo') || b.w - a.w).slice(0, 8);
+  const results = (await freshWalls(c, 'w.rent > 0 AND w.won <= 150 AND w.w > 0', 60)).concat((await samples(c)).filter((w) => w.state === 'on' && isWall(w.kind) && +w.w > 0 && w.rent > 0 && w.won <= 150)), l = results.sort((a, b) => isSample(a.id) - isSample(b.id) || (a.kind === 'photo') - (b.kind === 'photo') || b.w - a.w).slice(0, 8);
   return page({ title: '가게 벽 구독', back: '/', index: true, url: `${c.base}/space`, desc: `작품 고르기, 걸기, 바꾸기까지 작가가 맡습니다. 우리 동네 작가의 진짜 작품을 월 ${PLANS[0][1]}만 원부터.`, body: `<div><h1>가게 벽,<br>작가가 맡습니다</h1><p class="sub">우리 동네 작가가 <strong class="good">진짜 작품</strong>을 골라 걸고, <strong class="good">3달마다 새 작품으로</strong> 바꿔드립니다.</p></div>${l.length ? wallBox(c, l, 'shop', { room: 1, pick: 1, plain: 1 }) : ''}
 <ol class="three"><li><b>벽 보기</b><span>사진 한 장</span></li><li><b>걸어보기</b><span>작가가 와서</span></li><li><b>바꾸기</b><span>3달마다</span></li></ol>${err(e)}<form method="post" enctype="multipart/form-data"><fieldset><legend>몇 점이 좋으세요?</legend><div class="plans">${PLANS.map(([n, won, who]) => `<label><input type="radio" name="plan" value="${n}" ${String(v.plan ?? 5) === String(n) ? 'checked' : ''} required><span><b>${n ? `작품 ${n}점` : '더 많이'}</b><small>${who}</small></span><em>${n ? `월 ${won}만 원` : '상의'}</em></label>`).join('')}</div></fieldset>${field('name', '가게나 회사 이름', v, { attr: 'maxlength="40"' })}${field('place', '어느 동네인가요?', v, { attr: 'maxlength="30" placeholder="예) 충주 연수동"' })}${tel(v)}${photo('img', '', '벽 사진 고르기<small>나중에 보내셔도 됩니다</small>', false, 1600)}<p class="note"><b>시범 모집입니다.</b> 신청해도 <strong class="good">돈은 내지 않습니다.</strong> 걸어보고 마음에 드실 때 시작합니다. 전화번호는 <strong class="good">맡기로 한 작가에게만</strong> 보입니다.</p>${agree}${go('우리 가게 벽 신청하기')}</form>
 <section class="worry"><h2>궁금하시죠?</h2>${[['작품이 마음에 안 들면요?', '걸어본 날 바로 바꾸거나, 시작하지 않으셔도 됩니다.'], ['사고 싶어지면요?', '걸려 있는 작품을 그대로 사실 수 있습니다. 값은 작가가 정한 값입니다.'], ['망가지면요?', '시작하기 전에 누가 얼마를 책임지는지 함께 적어둡니다.'], ['비용 처리가 되나요?', '사업에 쓰는 대여료는 비용으로 처리할 수 있는 경우가 많습니다. 정확한 것은 세무사에게 확인하세요.'], ['직접 고르고 싶어요', '아래에서 작가에게 바로 빌리셔도 됩니다. 걸고 바꾸는 일은 직접 챙기시고, <strong class="good">수수료는 0원</strong>입니다.']].map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</section>${row('/shop', '직접 골라서 빌리기', '작가와 직거래, 수수료 0원')}` });

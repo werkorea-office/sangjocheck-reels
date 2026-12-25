@@ -98,6 +98,24 @@ create index if not exists trials_work on trials(work_id);
 update artists set code = md5(random()::text || id) where code = '';
 alter table works add column if not exists place text not null default '';
 update works set ho = substring(size from '([0-9]{1,3}) *호')::int where ho = -1 and size ~ '[0-9]{1,3} *호';
+alter table works add column if not exists city text not null default '';
+alter table works add column if not exists live integer not null default 0;
+alter table works add column if not exists likes integer not null default 0;
+create or replace function work_place() returns trigger language plpgsql set search_path = dongnehwaga as $fn$ begin select a.city, case when a.state = 'on' then 1 else 0 end into new.city, new.live from artists a where a.id = new.artist_id; new.city = coalesce(new.city, ''); new.live = coalesce(new.live, 0); return new; end $fn$;
+create or replace function artist_place() returns trigger language plpgsql set search_path = dongnehwaga as $fn$ begin update works set city = new.city, live = case when new.state = 'on' then 1 else 0 end where artist_id = new.id; return null; end $fn$;
+create or replace function work_likes() returns trigger language plpgsql set search_path = dongnehwaga as $fn$ begin if tg_op = 'INSERT' then if new.work_id <> '' then update works set likes = likes + 1 where id = new.work_id; end if; else if old.work_id <> '' then update works set likes = greatest(0, likes - 1) where id = old.work_id; end if; end if; return null; end $fn$;
+drop trigger if exists work_place on works;
+create trigger work_place before insert or update of artist_id on works for each row execute function work_place();
+drop trigger if exists artist_place on artists;
+create trigger artist_place after update of city, state on artists for each row when (old.city is distinct from new.city or old.state is distinct from new.state) execute function artist_place();
+drop trigger if exists work_likes on cheers;
+create trigger work_likes after insert or delete on cheers for each row execute function work_likes();
+update works w set city = a.city, live = case when a.state = 'on' then 1 else 0 end from artists a where a.id = w.artist_id and (w.city <> a.city or w.live <> case when a.state = 'on' then 1 else 0 end);
+update works w set likes = (select count(*) from cheers h where h.work_id = w.id);
+create index if not exists works_near on works(city, state, created desc) where live = 1;
+create index if not exists works_new on works(created desc) where live = 1 and state = 'on';
+create index if not exists works_liked on works(likes desc) where live = 1 and likes > 0;
+create index if not exists artists_name on artists(name) where state = 'on';
 `;
 
 type Param = string | number | null;
@@ -154,7 +172,7 @@ async function samples() {
 let ready: Promise<string> | undefined;
 async function prepare() {
   // 마지막에 더한 칸이 없으면 처음이거나 예전 모양이다. 모든 문장이 "없으면 만들기"라 다시 돌려도 자료는 그대로다
-  const [t] = await sql`select 1 as ok from information_schema.columns where table_schema = 'dongnehwaga' and table_name = 'holds' and column_name = 'due'`;
+  const [t] = await sql`select 1 as ok from information_schema.columns where table_schema = 'dongnehwaga' and table_name = 'works' and column_name = 'likes'`;
   if (!t) await sql.begin(async (tx) => { await tx`select pg_advisory_xact_lock(20261224)`; await tx.unsafe(SCHEMA); });
   await sql`insert into dongnehwaga.settings values ('pepper', ${randomBytes(24).toString("hex")}) on conflict do nothing`;
   await samples();
