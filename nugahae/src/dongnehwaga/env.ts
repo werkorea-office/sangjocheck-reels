@@ -84,6 +84,7 @@ do $$ begin
   end if;
 end $$;
 create table if not exists reports (artist_id text not null, who text not null, note text not null, created text not null, primary key (artist_id, who));
+create table if not exists spaces (id text primary key, name text not null, place text not null, phone text not null, plan integer not null, img text not null default '', by_id text not null default '', artist_id text not null default '', state text not null default 'new', created text not null);
 alter table holds add column if not exists way text not null default '';
 alter table holds add column if not exists place text not null default '';
 create table if not exists trials (id text primary key, work_id text not null, artist_id text not null, state text not null default 'ask', created text not null);
@@ -96,7 +97,7 @@ update works set ho = substring(size from '([0-9]{1,3}) *호')::int where ho = -
 type Param = string | number | null;
 const translate = (q: string) => {
   let n = 0;
-  return q.replace(/\?(\d+)?/g, (_, i) => `$${i ?? ++n}`).replace(/\b(FROM|JOIN|INTO|UPDATE) (artists|works|asks|deals|sessions|tries|vouches|cheers|jobs|bids|visits|holds|questions|walls|hangs|trials|reports)\b/g, "$1 dongnehwaga.$2");
+  return q.replace(/\?(\d+)?/g, (_, i) => `$${i ?? ++n}`).replace(/\b(FROM|JOIN|INTO|UPDATE) (artists|works|asks|deals|sessions|tries|vouches|cheers|jobs|bids|visits|holds|questions|walls|hangs|trials|reports|spaces)\b/g, "$1 dongnehwaga.$2");
 };
 class Statement {
   constructor(readonly q: string, readonly args: Param[] = []) {}
@@ -151,7 +152,7 @@ async function samples() {
 let ready: Promise<string> | undefined;
 async function prepare() {
   // 마지막에 더한 칸이 없으면 처음이거나 예전 모양이다. 모든 문장이 "없으면 만들기"라 다시 돌려도 자료는 그대로다
-  const [t] = await sql`select 1 as ok from information_schema.columns where table_schema = 'dongnehwaga' and table_name = 'reports' and column_name = 'who'`;
+  const [t] = await sql`select 1 as ok from information_schema.columns where table_schema = 'dongnehwaga' and table_name = 'spaces' and column_name = 'by_id'`;
   if (!t) await sql.begin(async (tx) => { await tx`select pg_advisory_xact_lock(20261224)`; await tx.unsafe(SCHEMA); });
   await sql`insert into dongnehwaga.settings values ('pepper', ${randomBytes(24).toString("hex")}) on conflict do nothing`;
   await samples();
