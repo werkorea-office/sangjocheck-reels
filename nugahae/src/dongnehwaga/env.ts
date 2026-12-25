@@ -102,7 +102,7 @@ update works set ho = substring(size from '([0-9]{1,3}) *호')::int where ho = -
 type Param = string | number | null;
 const translate = (q: string) => {
   let n = 0;
-  return q.replace(/\?(\d+)?/g, (_, i) => `$${i ?? ++n}`).replace(/\b(FROM|JOIN|INTO|UPDATE) (artists|works|asks|deals|sessions|tries|vouches|cheers|jobs|bids|visits|holds|questions|walls|hangs|trials|reports|spaces)\b/g, "$1 dongnehwaga.$2");
+  return q.replace(/\?(\d+)?/g, (_, i) => `$${i ?? ++n}`).replace(/\b(FROM|JOIN|INTO|UPDATE) (artists|works|asks|deals|sessions|tries|vouches|cheers|jobs|bids|visits|holds|questions|walls|hangs|trials|reports|spaces|settings)\b/g, "$1 dongnehwaga.$2");
 };
 class Statement {
   constructor(readonly q: string, readonly args: Param[] = []) {}
