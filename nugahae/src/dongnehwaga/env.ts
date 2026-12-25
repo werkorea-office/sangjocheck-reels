@@ -74,6 +74,11 @@ create table if not exists walls (id text primary key, img text not null, span i
 create table if not exists hangs (id text primary key, wall_id text not null, artist_id text not null, work_id text not null, x double precision not null, y double precision not null, note text not null default '', created text not null, unique (wall_id, work_id));
 create index if not exists hangs_artist on hangs(artist_id);
 alter table works add column if not exists story text not null default '';
+alter table artists add column if not exists visit integer not null default 0;
+alter table holds add column if not exists way text not null default '';
+alter table holds add column if not exists place text not null default '';
+create table if not exists trials (id text primary key, work_id text not null, artist_id text not null, state text not null default 'ask', created text not null);
+create index if not exists trials_work on trials(work_id);
 update artists set code = md5(random()::text || id) where code = '';
 alter table works add column if not exists place text not null default '';
 update works set ho = substring(size from '([0-9]{1,3}) *호')::int where ho = -1 and size ~ '[0-9]{1,3} *호';
@@ -82,7 +87,7 @@ update works set ho = substring(size from '([0-9]{1,3}) *호')::int where ho = -
 type Param = string | number | null;
 const translate = (q: string) => {
   let n = 0;
-  return q.replace(/\?(\d+)?/g, (_, i) => `$${i ?? ++n}`).replace(/\b(FROM|JOIN|INTO|UPDATE) (artists|works|asks|deals|sessions|tries|vouches|cheers|jobs|bids|visits|holds|questions|walls|hangs)\b/g, "$1 dongnehwaga.$2");
+  return q.replace(/\?(\d+)?/g, (_, i) => `$${i ?? ++n}`).replace(/\b(FROM|JOIN|INTO|UPDATE) (artists|works|asks|deals|sessions|tries|vouches|cheers|jobs|bids|visits|holds|questions|walls|hangs|trials)\b/g, "$1 dongnehwaga.$2");
 };
 class Statement {
   constructor(readonly q: string, readonly args: Param[] = []) {}
@@ -129,6 +134,7 @@ async function samples() {
     // 종류가 골고루 섞여 보이도록 그림 사이사이에 끼운다
     for (const [i, [img, kind, title, material, size, w, h, ho, won, rent, stock, a]] of SAMPLE_MORE.entries())
       await tx`insert into dongnehwaga.works (id, artist_id, kind, title, size, w, h, ho, material, won, rent, stock, place, img, created) values (${"sample" + img}, ${"samplea" + a}, ${kind}, ${title}, ${size}, ${w}, ${h}, ${ho}, ${material}, ${won}, ${rent}, ${stock}, ${img === "jar" || img === "mist" ? "연수동 견본 카페" : ""}, ${`sample${img}.jpeg`}, ${`2026-01-${20 - [0, 4, 1, 6, 2, 7, 3, 8, 5][i]}T12`}) on conflict (id) do update set rent = excluded.rent, place = excluded.place`;
+    await tx`update dongnehwaga.artists set visit = 1 where id like 'sample%' and visit = 0`;
     await tx`update dongnehwaga.works set split = 1 where id like 'sample%' and stock = 1 and split = 0`;
   });
 }
@@ -136,7 +142,7 @@ async function samples() {
 let ready: Promise<string> | undefined;
 async function prepare() {
   // 마지막에 더한 칸이 없으면 처음이거나 예전 모양이다. 모든 문장이 "없으면 만들기"라 다시 돌려도 자료는 그대로다
-  const [t] = await sql`select 1 as ok from information_schema.columns where table_schema = 'dongnehwaga' and table_name = 'works' and column_name = 'story'`;
+  const [t] = await sql`select 1 as ok from information_schema.columns where table_schema = 'dongnehwaga' and table_name = 'trials' and column_name = 'state'`;
   if (!t) await sql.begin(async (tx) => { await tx`select pg_advisory_xact_lock(20261224)`; await tx.unsafe(SCHEMA); });
   await sql`insert into dongnehwaga.settings values ('pepper', ${randomBytes(24).toString("hex")}) on conflict do nothing`;
   await samples();
