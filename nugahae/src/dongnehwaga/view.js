@@ -283,7 +283,7 @@ const ICON = {
 };
 export const ico = (k) => `<svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 export const CARD = {
-  artist: { t: '작가에게 보내는 카드', alt: '벽만 보고 있는 그 작품, 이제 앞을 보게 해주세요. 우리지역 작가를 모십니다.', title: '벽만 보고 있는 그 작품, 이제 앞을 보게 해주세요', text: '다 만들고도 보여줄 곳이 없어 세워둔 작품이 있으시다면, 한점에 올려보세요. 시작은 우리 지역, 무대는 전국입니다. 지역마다 첫 5명은 연회비 평생 무료입니다.', path: '/join' },
+  artist: { t: '작가에게 보내는 카드', alt: '벽만 보고 있는 그 작품, 이제 앞을 보게 해주세요. 작가가 직접 파는 곳, 한점.', title: '벽만 보고 있는 그 작품, 이제 앞을 보게 해주세요', text: '다 만들고도 보여줄 곳이 없어 세워둔 작품이 있으시다면, 한점에 올려보세요. 시작은 우리 지역, 무대는 전국입니다. 지역마다 첫 5명은 연회비 평생 무료입니다.', path: '/join' },
   friend: { t: '지인에게 보내는 카드', alt: '늘 인사하던 그분이 작가일지도 모릅니다. 작품은 직접 보고, 작가에게 바로.', title: '늘 인사하던 그분이 작가일지도 모릅니다', text: '우리 동네에도 그리고, 빚고, 새기는 사람이 살고 있습니다. 아는 작가가 있다면 전해주세요.', path: '/hello' },
 };
 export const shareBtn = (s, label, cls = 'go') => `<button type="button" class="${cls}" data-share="${esc(s.url)}" data-title="${esc(s.title)}" data-text="${esc(s.text)}">${label}</button>`;
