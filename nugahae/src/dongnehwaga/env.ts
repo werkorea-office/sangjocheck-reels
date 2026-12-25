@@ -70,6 +70,10 @@ create index if not exists questions_work on questions(work_id);
 create index if not exists questions_artist on questions(artist_id);
 alter table works add column if not exists split integer not null default 0;
 alter table holds add column if not exists pay integer not null default 0;
+create table if not exists walls (id text primary key, img text not null, span integer not null, won integer not null, phone text not null default '', city text not null default 'chungju', created text not null);
+create table if not exists hangs (id text primary key, wall_id text not null, artist_id text not null, work_id text not null, x double precision not null, y double precision not null, note text not null default '', created text not null, unique (wall_id, work_id));
+create index if not exists hangs_artist on hangs(artist_id);
+alter table works add column if not exists story text not null default '';
 update artists set code = md5(random()::text || id) where code = '';
 alter table works add column if not exists place text not null default '';
 update works set ho = substring(size from '([0-9]{1,3}) *호')::int where ho = -1 and size ~ '[0-9]{1,3} *호';
@@ -78,7 +82,7 @@ update works set ho = substring(size from '([0-9]{1,3}) *호')::int where ho = -
 type Param = string | number | null;
 const translate = (q: string) => {
   let n = 0;
-  return q.replace(/\?(\d+)?/g, (_, i) => `$${i ?? ++n}`).replace(/\b(FROM|JOIN|INTO|UPDATE) (artists|works|asks|deals|sessions|tries|vouches|cheers|jobs|bids|visits|holds|questions)\b/g, "$1 dongnehwaga.$2");
+  return q.replace(/\?(\d+)?/g, (_, i) => `$${i ?? ++n}`).replace(/\b(FROM|JOIN|INTO|UPDATE) (artists|works|asks|deals|sessions|tries|vouches|cheers|jobs|bids|visits|holds|questions|walls|hangs)\b/g, "$1 dongnehwaga.$2");
 };
 class Statement {
   constructor(readonly q: string, readonly args: Param[] = []) {}
@@ -132,7 +136,7 @@ async function samples() {
 let ready: Promise<string> | undefined;
 async function prepare() {
   // 마지막에 더한 칸이 없으면 처음이거나 예전 모양이다. 모든 문장이 "없으면 만들기"라 다시 돌려도 자료는 그대로다
-  const [t] = await sql`select 1 as ok from information_schema.columns where table_schema = 'dongnehwaga' and table_name = 'holds' and column_name = 'pay'`;
+  const [t] = await sql`select 1 as ok from information_schema.columns where table_schema = 'dongnehwaga' and table_name = 'works' and column_name = 'story'`;
   if (!t) await sql.begin(async (tx) => { await tx`select pg_advisory_xact_lock(20261224)`; await tx.unsafe(SCHEMA); });
   await sql`insert into dongnehwaga.settings values ('pepper', ${randomBytes(24).toString("hex")}) on conflict do nothing`;
   await samples();
@@ -163,5 +167,5 @@ export async function handle(req: Request, own = false) {
 }
 export async function cleanup() {
   await pepper();
-  await app.scheduled(undefined, { DB });
+  await app.scheduled(undefined, { DB, IMAGES });
 }
