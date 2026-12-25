@@ -89,6 +89,9 @@ alter table artists add column if not exists asked text not null default '';
 create table if not exists spaces (id text primary key, name text not null, place text not null, phone text not null, plan integer not null, img text not null default '', by_id text not null default '', artist_id text not null default '', state text not null default 'new', created text not null);
 alter table holds add column if not exists way text not null default '';
 alter table holds add column if not exists place text not null default '';
+alter table holds add column if not exists name text not null default '';
+alter table artists add column if not exists post integer not null default 0;
+alter table holds add column if not exists due text not null default '';
 create table if not exists trials (id text primary key, work_id text not null, artist_id text not null, state text not null default 'ask', created text not null);
 create index if not exists trials_work on trials(work_id);
 update artists set code = md5(random()::text || id) where code = '';
@@ -146,6 +149,7 @@ async function samples() {
     // 종류가 골고루 섞여 보이도록 그림 사이사이에 끼운다
     for (const [i, [img, kind, title, material, size, w, h, ho, won, rent, stock, a]] of SAMPLE_MORE.entries())
       await tx`insert into dongnehwaga.works (id, artist_id, kind, title, size, w, h, ho, material, won, rent, stock, place, img, created) values (${"sample" + img}, ${"samplea" + a}, ${kind}, ${title}, ${size}, ${w}, ${h}, ${ho}, ${material}, ${won}, ${rent}, ${stock}, ${img === "jar" || img === "mist" ? "연수동 견본 카페" : ""}, ${`sample${img}.jpeg`}, ${`2026-01-${20 - [0, 4, 1, 6, 2, 7, 3, 8, 5][i]}T12`}) on conflict (id) do update set rent = excluded.rent, place = excluded.place`;
+    await tx`update dongnehwaga.artists set post = 1 where id like 'sample%' and post = 0`;
     await tx`update dongnehwaga.artists set visit = 1, trust = 1 where id like 'sample%' and trust = 0`;
     await tx`update dongnehwaga.works set split = 1 where id like 'sample%' and stock = 1 and split = 0`;
   });
@@ -154,7 +158,7 @@ async function samples() {
 let ready: Promise<string> | undefined;
 async function prepare() {
   // 마지막에 더한 칸이 없으면 처음이거나 예전 모양이다. 모든 문장이 "없으면 만들기"라 다시 돌려도 자료는 그대로다
-  const [t] = await sql`select 1 as ok from information_schema.columns where table_schema = 'dongnehwaga' and table_name = 'artists' and column_name = 'asked'`;
+  const [t] = await sql`select 1 as ok from information_schema.columns where table_schema = 'dongnehwaga' and table_name = 'holds' and column_name = 'due'`;
   if (!t) await sql.begin(async (tx) => { await tx`select pg_advisory_xact_lock(20261224)`; await tx.unsafe(SCHEMA); });
   await sql`insert into dongnehwaga.settings values ('pepper', ${randomBytes(24).toString("hex")}) on conflict do nothing`;
   await samples();
