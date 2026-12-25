@@ -17,12 +17,39 @@ export const NATION = true;
 export const CITY_MIN = 5;
 const far = (a, b) => (a[0] - b[0]) ** 2 + ((a[1] - b[1]) * 0.8) ** 2;
 export const byNear = (home, l) => [...l].sort((x, y) => far(CITIES[home].at, CITIES[x].at) - far(CITIES[home].at, CITIES[y].at));
-// 주소 앞부분에서 시·군을 찾는다. "제주도 서귀포시"처럼 둘이 걸리면 뒤의 것, 이름이 같은 곳(광주, 고성)은 도 이름으로 가린다. 못 가리면 여럿을 돌려준다
-export const citiesIn = (addr) => {
-  const t = String(addr).trim().split(/[\s,]+/).slice(0, 3); let hit = [];
-  for (const x of t) { const m = x.replace(/(특별자치시|특별자치도|특별시|광역시|시|군|도)$/, ''), l = Object.keys(CITIES).filter((k) => CITIES[k].word === x || CITIES[k].word === m); if (l.length) hit = l; }
-  if (hit.length < 2) return hit;
-  const has = (r) => r.test(t.join(' ')), pick = (k) => hit.filter((x) => x === k);
-  if (hit.includes('gwangju')) return has(/광주광역시/) ? pick('gwangju') : has(/경기/) ? pick('gwangju-gg') : hit;
-  const side = has(/강원/) ? '강원' : has(/경남|경상남/) ? '경상' : ''; return side ? hit.filter((x) => CITIES[x].area === side) : hit;
+// 주소에서 시·군을 찾는다. 도 이름이 없거나, 줄여 쓰거나, 붙여 써도 된다. 2026년 7월에 생긴 전남광주통합특별시도 읽는다.
+// 이름이 같은 곳(광주, 고성)은 도 이름과 뒤에 오는 구·읍·면으로 가리고, 그래도 모르면 둘 다 돌려준다(화면에서 고르게 한다)
+const PROV = /^(전남광주통합특별시|전남광주특별시|강원특별자치도|전북특별자치도|제주특별자치도|경기도|강원도|충청북도|충청남도|전라북도|전라남도|경상북도|경상남도|제주도|경기|강원|충북|충남|전북|전남|경북|경남|제주(?=제주|서귀포))(?=[가-힣])/;
+const METRO = /^(서울|부산|대구|인천|대전|울산|광주)(특별시|광역시|시)?(?=[가-힣]{1,4}[구군](\s|$))/;
+// 시·군 이름처럼 부르는 곳
+const ALSO = { 강화: 'incheon', 옹진: 'incheon', 기장: 'busan', 달성: 'daegu', 군위: 'daegu', 울주: 'ulsan', 마산: 'changwon', 진해: 'changwon' };
+const SUFFIX = '(특별자치시|특별시|광역시|시|군)';
+const GLUED = new RegExp(`^((?:${[...new Set(Object.values(CITIES).map((c) => c.word)), ...Object.keys(ALSO)].join('|')})${SUFFIX.replace('(', '(?:')})([가-힣].*)$`);
+const cityIn = (x) => {
+  const m = x.replace(new RegExp(`${SUFFIX}$`), ''), l = Object.keys(CITIES).filter((k) => CITIES[k].word === x || CITIES[k].word === m);
+  if (l.length) return l; if (ALSO[x] || ALSO[m]) return [ALSO[x] || ALSO[m]];
+  const a = Object.keys(ALSO).find((w) => new RegExp(`^${w}(시|군|구|합포|회원)[가-힣]?`).test(x)); return a ? [ALSO[a]] : [];
+};
+const readAddr = (addr) => {
+  let s = String(addr ?? '').replace(/[()[\],]/g, ' ').trim().replace(/^(대한민국|한국)\s+/, '').replace(/^\d{5}\s+/, ''), prov = '', whole = false;
+  const head = /^(\S+)(\s|$)/.exec(s)?.[1] || '', alone = /^(전남광주통합특별시|전남광주특별시|강원특별자치도|전북특별자치도|제주특별자치도|제주도|경기도?|강원도?|충청북도|충청남도|전라북도|전라남도|경상북도|경상남도|충북|충남|전북|전남|경북|경남)$/.test(head);
+  if (alone) { prov = head; s = s.slice(head.length).trim(); } else { const m = PROV.exec(s); if (m) { prov = m[1]; s = s.slice(m[1].length).trim(); } }
+  if (/^전남광주/.test(prov)) whole = true;
+  s = s.replace(METRO, (m) => `${m} `);
+  // 붙여 쓴 "충주시연수동"을 띄운다
+  const t = s.split(/\s+/).filter(Boolean).flatMap((x, i) => { const m = i < 4 && GLUED.exec(x); return m ? [m[1], m[2]] : [x]; }); let hit = [], at = -1;
+  for (let i = 0; i < Math.min(4, t.length); i++) { const l = cityIn(t[i]); if (l.length) { hit = l; at = i; break; } }
+  if (whole && (at < 0 || at > 1) && /^(동구|서구|남구|북구|광산구)/.test(t[0] || '')) { hit = ['gwangju']; at = -1; }
+  if (/^제주/.test(prov) && !hit.length) hit = ['jeju'];
+  if (hit[0] === 'jeju' && /^서귀포/.test(t[at + 1] || '')) { hit = ['seogwipo']; at++; }
+  const after = t.slice(at + 1), next = after[0] || '', only = (k) => (hit.includes(k) ? [k] : hit);
+  if (hit.includes('gwangju') && hit.length > 1) hit = /^경기/.test(prov) ? only('gwangju-gg') : whole || /전남|전라남/.test(prov) || /^광주광역시/.test(t[at]) || /^(동구|서구|남구|북구|광산구)/.test(next) ? only('gwangju') : /(읍|면)$/.test(next) ? only('gwangju-gg') : hit;
+  if (hit.includes('goseong-gw') && hit.length > 1) hit = /^강원/.test(prov) || /^(간성|거진|현내|죽왕|토성)/.test(next) ? only('goseong-gw') : /^경(남|상남)/.test(prov) || /^(고성읍|삼산|하일|하이|상리|대가|영현|영오|개천|구만|회화|마암|동해|거류)/.test(next) ? only('goseong-gn') : hit;
+  return { hit, after: at < 0 && !hit.length ? t : after };
+};
+export const citiesIn = (addr) => readAddr(addr).hit;
+// 구매자에게 보일 동네: 읍·면·동, 없으면 구. 도로 이름만 있는 주소면 비워 두고 시·군만 보여준다
+export const townIn = (addr) => {
+  const { after } = readAddr(addr), l = after.map((x) => /^([가-힣][가-힣0-9·.]*?(?:읍|면|동|가))(?=[\d-]|$)/.exec(x)?.[1]).filter((x) => x && x.length > 1 && !/^[가나다라마바]동$|상가$/.test(x));
+  return (l[0] || after.map((x) => /^([가-힣]+구)$/.exec(x)?.[1]).find(Boolean) || '').slice(0, 12);
 };
