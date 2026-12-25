@@ -12,7 +12,7 @@ const PREFIX = "/nugahae/dongnehwaga";
 cfg.prefix = PREFIX;
 cfg.trial = true;
 // 시험할 때만: 준비 중인 지역을 가입 받는 상태로 바꿔 본다. 실제로 열 때는 city.js에 적는다
-if (process.env.HANJUM_SOON) Object.assign(cfg, { stage: Object.fromEntries((process.env.HANJUM_SOON === "all" ? Object.keys(CITIES).filter((k) => k !== "chungju") : process.env.HANJUM_SOON.split(",")).map((k) => [k, "soon"])) });
+if (process.env.HANJUM_SOON && process.env.HANJUM_SOON !== "all") { const l = process.env.HANJUM_SOON.split(","); Object.assign(cfg, { stage: Object.fromEntries(Object.keys(CITIES).filter((k) => k !== "chungju").map((k) => [k, l.includes(k) ? "soon" : ""])) }); }
 
 const SCHEMA = `
 create schema if not exists dongnehwaga;

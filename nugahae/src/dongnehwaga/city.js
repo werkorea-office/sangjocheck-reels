@@ -13,7 +13,16 @@ export const AREAS = Object.keys(LIST);
 CITIES.chungju.stage = 'open';
 // true로 바꾸면 전국 어디서나 가입을 받는다. 그 지역에 승인된 작가가 CITY_MIN명이 되는 순간 저절로 열린다.
 // false일 때는 위처럼 stage: 'soon'을 적은 지역만 가입을 받는다
-export const NATION = false;
+export const NATION = true;
 export const CITY_MIN = 5;
 const far = (a, b) => (a[0] - b[0]) ** 2 + ((a[1] - b[1]) * 0.8) ** 2;
 export const byNear = (home, l) => [...l].sort((x, y) => far(CITIES[home].at, CITIES[x].at) - far(CITIES[home].at, CITIES[y].at));
+// 주소 앞부분에서 시·군을 찾는다. "제주도 서귀포시"처럼 둘이 걸리면 뒤의 것, 이름이 같은 곳(광주, 고성)은 도 이름으로 가린다. 못 가리면 여럿을 돌려준다
+export const citiesIn = (addr) => {
+  const t = String(addr).trim().split(/[\s,]+/).slice(0, 3); let hit = [];
+  for (const x of t) { const m = x.replace(/(특별자치시|특별자치도|특별시|광역시|시|군|도)$/, ''), l = Object.keys(CITIES).filter((k) => CITIES[k].word === x || CITIES[k].word === m); if (l.length) hit = l; }
+  if (hit.length < 2) return hit;
+  const has = (r) => r.test(t.join(' ')), pick = (k) => hit.filter((x) => x === k);
+  if (hit.includes('gwangju')) return has(/광주광역시/) ? pick('gwangju') : has(/경기/) ? pick('gwangju-gg') : hit;
+  const side = has(/강원/) ? '강원' : has(/경남|경상남/) ? '경상' : ''; return side ? hit.filter((x) => CITIES[x].area === side) : hit;
+};
