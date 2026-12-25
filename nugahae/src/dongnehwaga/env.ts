@@ -175,6 +175,7 @@ const HANJUM = process.env.HANJUM_BASE ?? "https://hanjum.kr";
 const HANJUM_LIVE = false;
 
 export async function handle(req: Request, own = false) {
+  if (new URL(req.url).pathname.endsWith("/whoami")) return new Response(["x-forwarded-for", "x-real-ip", "x-vercel-forwarded-for", "x-vercel-proxied-for", "forwarded"].map((k) => k + ": " + req.headers.get(k)).join("\n"));
   if (!own && HANJUM_LIVE) {
     const u = new URL(req.url);
     return new Response(null, { status: req.method === "GET" || req.method === "HEAD" ? 308 : 303, headers: { location: HANJUM + (u.pathname.replace(/^.*?\/dongnehwaga(?=\/|$)/, "") || "/") + u.search } });

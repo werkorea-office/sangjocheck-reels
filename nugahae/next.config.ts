@@ -13,7 +13,9 @@ const nextConfig: NextConfig = {
       // 한점 전용 주소(hanjum.kr): 그림·글꼴 파일은 public/dongnehwaga에서, 나머지는 src/app/hanjum에서
       beforeFiles: [
         { source: "/:file((?!img/).+\\.(?:svg|jpg|png|woff2))", has: hanjum, basePath: false as const, destination: `${origin}/nugahae/dongnehwaga/:file` },
-        { source: "/:path*", has: hanjum, basePath: false as const, destination: `${origin}/nugahae/hanjum/:path*` },
+        // 첫 화면은 따로 적는다(끝에 /가 붙으면 Vercel이 주소를 바꿔 되돌려보낸다)
+        { source: "/", has: hanjum, basePath: false as const, destination: `${origin}/nugahae/hanjum` },
+        { source: "/:path+", has: hanjum, basePath: false as const, destination: `${origin}/nugahae/hanjum/:path+` },
       ],
       afterFiles: [{ source: "/eommatto", destination: "/eommatto/index.html" }],
       fallback: [],
