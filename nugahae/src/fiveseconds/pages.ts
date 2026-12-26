@@ -138,7 +138,7 @@ function home(){
   $('ht').textContent=f?'너 5초 셀 수 있어?':'우리 회사, 몇 등일까?';
   $('hs').textContent=f?'친한 사람끼리 하루 3판, 꼴찌가 커피':'하루 3판, 동료 점수를 모아 회사 평균으로 승부';
   $('streak').textContent=k?k+'일째 출석':'하루 1분';
-  $('start').textContent=done?'오늘 결과 보기':'오늘의 3판 시작';$('hint').textContent=f&&S.room?'초대받은 방으로 들어갑니다':'가입 없음 · 모두 같은 문제 · 하루 한 번';
+  $('start').textContent=done?'오늘 결과 보기':'오늘의 3판 시작';$('hint').textContent=f&&S.room?(inv?'초대받은 방으로 들어갑니다':'우리 방으로 들어갑니다'):'가입 없음 · 모두 같은 문제 · 하루 한 번';
 }
 $('nm').value=S.name;$('co').value=S.co;$('sz').value=S.size;
 $('nm').oninput=e=>{S.name=e.target.value;save()};$('co').oninput=e=>{S.co=e.target.value;save()};$('sz').onchange=e=>{S.size=e.target.value;save()};
