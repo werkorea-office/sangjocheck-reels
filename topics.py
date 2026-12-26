@@ -326,3 +326,19 @@ for _k in range(max(len(_ins), len(_rest2))):
     if _k < len(_rest2): _mx2.append(_rest2[_k])
     if _k < len(_ins): _mx2.append(_ins[_k])
 ALL[_AT2:] = _mx2
+
+
+# 2026-12-26 주간 원고 묶음 추가 도구 — 매주 '주간 원고 만들기' 워크플로가 이 아래에 add_batch(...) 한 번으로 붙인다.
+# at = 이 묶음 첫 편이 나갈 발행 번호(state.json의 next 기준). 원고가 한 바퀴 돌아 이미 재발행된 번호가 있으면
+# 실제 나간 순서대로 채워 넣어, 번호와 발행 기록이 어긋나지 않게 한다. 사람 검토 후 병합된 묶음만 발행된다.
+def add_batch(items, at):
+    L0 = len(ALL)
+    for i in range(L0, at):
+        ALL.append(ALL[i % L0])
+    seen = {a["caption"] for a in ALL}
+    fresh = []
+    for a in items:
+        if a["caption"] in seen: continue
+        a.setdefault("title", a["caption"].split(" #")[0])
+        seen.add(a["caption"]); fresh.append(a)
+    ALL[at:at] = fresh
