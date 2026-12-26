@@ -1,11 +1,13 @@
 import "server-only";
-import { createHash, randomInt, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, randomInt, scryptSync, timingSafeEqual } from "node:crypto";
 import { sql } from "@/lib/server/db";
 import { allow, clientIp } from "@/lib/server/rateLimit";
 import { ADMIN, HTML } from "./pages";
 
 // 파이브세컨즈: 하루 한 번 5초 승부 3판. 표는 모두 fiveseconds 스키마 안에만 만든다.
 const BASE = "/nugahae/five";
+// 비밀번호를 정하는 한 번짜리 링크의 지문(링크 자체는 여기 적지 않는다). 비밀번호를 잊으면 새 링크를 만들어 이 값을 바꾼다
+const SET_LINK = "5517e11686ff9a4597a68e1f8da17ed6c4c55e6dd5101dd21311f73bcdeba3e2";
 const SCHEMA = `
 create schema if not exists fiveseconds;
 create table if not exists fiveseconds.rooms(code text primary key, day text not null);
@@ -14,10 +16,11 @@ create table if not exists fiveseconds.scores(day text not null, uid text not nu
 create table if not exists fiveseconds.corp(day text not null, uid text not null, ckey text not null, cname text not null, size integer not null, total integer not null, primary key(day, uid));
 create index if not exists corp_rank on fiveseconds.corp(day, size, ckey);
 create table if not exists fiveseconds.events(day text not null, uid text not null, kind text not null, mode text not null, primary key(uid, day, kind, mode));
+create table if not exists fiveseconds.settings(k text primary key, v text not null);
 `;
 let ready: Promise<void> | undefined;
 async function prepare() {
-  const [t] = await sql`select to_regclass('fiveseconds.events') is not null as ok`;
+  const [t] = await sql`select to_regclass('fiveseconds.settings') is not null as ok`;
   if (!t.ok) await sql.begin(async (tx) => { await tx`select pg_advisory_xact_lock(20261226)`; await tx.unsafe(SCHEMA); });
 }
 const prepared = () => (ready ??= prepare().catch((e) => { ready = undefined; throw e; }));
@@ -61,6 +64,18 @@ async function stats() {
   return { modes: [...modes], days: [...days] };
 }
 
+async function adminRow() {
+  const [r] = await sql`select v from fiveseconds.settings where k = 'admin'`;
+  if (!r) return null;
+  const [link, salt, key] = (r.v as string).split(":");
+  return { link, salt, key };
+}
+async function passOk(pass: string) {
+  const a = await adminRow();
+  if (a) return timingSafeEqual(scryptSync(pass, a.salt, 32), Buffer.from(a.key, "hex"));
+  return !!process.env.OPS_PASSWORD && timingSafeEqual(hash(pass), hash(process.env.OPS_PASSWORD));
+}
+
 async function api(req: Request, path: string) {
   if (req.method !== "POST") return bad(WRONG, 405);
   const origin = req.headers.get("origin");
@@ -72,10 +87,16 @@ async function api(req: Request, path: string) {
   if (!b || typeof b !== "object") return bad(WRONG);
   await prepared();
   const ip = hash("five" + clientIp(req.headers)).toString("hex").slice(0, 24);
-  if (path === "stats") {
-    if (!process.env.OPS_PASSWORD) return bad("관리 비밀번호가 설정되지 않았습니다.", 503);
-    if (!(await allow([{ key: `five:${ip}:stats`, windowSeconds: 3600, max: 10 }]))) return bad("너무 많이 시도했습니다. 한 시간 뒤에 다시 해 주세요.", 429);
-    if (!timingSafeEqual(hash(String(b.key)), hash(process.env.OPS_PASSWORD))) return bad("비밀번호가 다릅니다.", 403);
+  if (path === "stats" || path === "setpass") {
+    if (!(await allow([{ key: `five:${ip}:${path}`, windowSeconds: 3600, max: 10 }]))) return bad("너무 많이 시도했습니다. 한 시간 뒤에 다시 해 주세요.", 429);
+    const pass = typeof b.key === "string" ? b.key.slice(0, 200) : "";
+    if (path === "setpass") {
+      if (hash(String(b.link)).toString("hex") !== SET_LINK || (await adminRow())?.link === SET_LINK) return bad("이미 썼거나 잘못된 링크입니다.", 403);
+      if (pass.length !== 8) return bad("비밀번호는 8자리로 정해 주세요.");
+      const salt = randomBytes(16).toString("hex"), v = `${SET_LINK}:${salt}:${scryptSync(pass, salt, 32).toString("hex")}`;
+      const done = await sql`insert into fiveseconds.settings as x values ('admin', ${v}) on conflict (k) do update set v = excluded.v where split_part(x.v, ':', 1) <> ${SET_LINK} returning 1`;
+      if (!done.length) return bad("이미 썼거나 잘못된 링크입니다.", 403);
+    } else if (!(await passOk(pass))) return bad("비밀번호가 다릅니다.", 403);
     return json(await stats());
   }
   const uid = b.uid;
