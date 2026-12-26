@@ -1,0 +1,96 @@
+name: 주간 원고 만들기 (Claude)
+# 매주 월요일 아침, Claude가 새 릴스 원고를 공공기관 출처와 함께 써서 '초안 PR'로 올린다.
+# 사람이 PR을 확인하고 병합해야만 발행 대기열에 들어간다. 병합 전에는 아무것도 발행되지 않는다.
+# 필요한 설정: 저장소 Secrets에 ANTHROPIC_API_KEY (또는 CLAUDE_CODE_OAUTH_TOKEN),
+#             Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests" 켜기
+on:
+  schedule:
+    - cron: "37 23 * * 0"   # 한국 월요일 08:37
+  workflow_dispatch:
+    inputs:
+      count: { description: "만들 원고 수", default: "21" }
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write
+concurrency: { group: scripts-weekly, cancel-in-progress: false }
+jobs:
+  write:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: 시작 번호 계산
+        id: at
+        run: |
+          # 지금 다음 차례 + 6 (병합까지 이틀 여유: 하루 3편). 병합이 늦어져 이 번호가 지나가면 PR 검사가 실패하니 다시 실행.
+          echo "at=$(python3 -c "import json;print(json.load(open('state.json'))['next']+6)")" >> $GITHUB_OUTPUT
+          echo "count=${{ github.event.inputs.count || '21' }}" >> $GITHUB_OUTPUT
+          echo "date=$(TZ=Asia/Seoul date +%F)" >> $GITHUB_OUTPUT
+      - name: Claude가 원고 작성
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}   # API 키 대신 쓸 경우
+          claude_args: |
+            --max-turns 80
+            --allowedTools "Read,Edit,Write,Glob,Grep,WebSearch,WebFetch,Bash(python3 check_topics.py),Bash(python3 check_topics.py:*)"
+          prompt: |
+            당신은 상조체크(sangjocheck.co.kr) 릴스 원고 작가입니다. 이번 주 새 원고 ${{ steps.at.outputs.count }}편을 topics.py에 추가하세요.
+
+            ## 먼저 읽을 것
+            - topics.py 전체. 맨 위 규칙("사실 확인된 내용만, 관행은 '보통'으로만")과 날짜별 주석(조회수 반응)을 읽고 따르세요.
+              반응이 강한 유형: 상 용어("부고에 'OO상'이라고 왔다면?"), 장례 후 놓치면 안 되는 기한, 조문 순서·예절, 49재·기일, '놓치면 손해'형.
+              반응이 약한 유형: 막연한 상조 홍보, 도구 소개만 하는 편. 이런 편은 3편 이하로.
+            - make_reel.py (화면 구성), assets 폴더(배경 이름), check_topics.py (검사 규칙).
+
+            ## 쓰는 법
+            - topics.py 맨 끝에 아래 모양으로 딱 한 번만 추가합니다. 다른 곳은 고치지 마세요. 다른 파일도 만들지 마세요(out/pr_body.md만 예외).
+              ```
+              # ${{ steps.at.outputs.date }} 주간 원고 (Claude 작성, 사람 검토 후 병합)
+              add_batch([
+                  {"bg": "...", "href": "...", "scenes": [("제목", "설명"), (...), (...), (...)], "cta": "...", "caption": "... #상조체크", "src": ["https://..."]},
+                  {**sang_reel(("용어", "漢字", "고인", "위로할 때 부르는 말", "같은 말")), "src": ["https://..."]},
+              ], ${{ steps.at.outputs.at }})
+              ```
+            - 장면은 정확히 4개. 제목 한 줄 16자, 설명 한 줄 22자, 마무리(cta) 한 줄 14자 이내, 줄바꿈은 \n.
+            - href는 topics.py에 이미 쓰인 주소만. bg는 assets에 있는 이름만.
+            - 첫 장면은 검색하듯 묻는 문장("부친상 부의금 얼마?")으로, 둘째 장면에 바로 답을.
+
+            ## 사실 확인 (가장 중요)
+            - 기한·금액·절차·법 조항이 들어간 원고는 반드시 WebFetch로 공공 출처를 열어 확인하고 그 주소를 src에 넣으세요.
+              우선 출처: law.go.kr(법령), gov.kr(정부24), ftc.go.kr(공정거래위원회, '내상조 찾아줘'), mohw.go.kr(보건복지부), 15774129.go.kr(e하늘 장사정보), nts.go.kr(국세청).
+            - 관행(부의금 액수, 조문 예절 등)은 "보통", "많이"로만 쓰고, 그 관행을 설명한 공공·언론 출처를 src에 넣으세요.
+            - 출처로 확인 못 한 내용은 원고에서 빼세요. 애매하면 그 편을 버리세요. 편 수가 모자라도 괜찮습니다.
+
+            ## 검사
+            - 다 쓰면 `python3 check_topics.py --require-new`를 실행해 통과할 때까지 고치세요.
+
+            ## PR 설명 (out/pr_body.md)
+            한국어로, 다음 순서:
+            1. 요약 한 줄 (몇 편, 몇 번부터, 유형 비율)
+            2. 표: 번호 | 제목 | 핵심 사실 | 출처 링크
+            3. **확실한 것**: 출처에서 그대로 확인한 사실
+            4. **불확실해서 뺀 것 / 사람이 확인할 것**: 솔직하게
+            5. 검토 체크리스트 (- [ ] 형식)
+      - name: 바뀐 파일 검사 (topics.py만 허용)
+        run: |
+          CHANGED=$(git status --porcelain --untracked-files=all | awk '{print $2}' | grep -v '^out/' || true)
+          echo "바뀐 파일: $CHANGED"
+          [ "$CHANGED" = "topics.py" ] || { echo "topics.py 외의 파일이 바뀌었거나, 바뀐 것이 없습니다. 중단합니다."; exit 1; }
+      - name: 원고 검사 (독립 재실행)
+        run: python3 check_topics.py --base origin/main --require-new
+      - name: 초안 PR 만들기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          B="scripts/${{ steps.at.outputs.date }}-${{ github.run_number }}"
+          git config user.name "sangjocheck-bot" && git config user.email "bot@sangjocheck.co.kr"
+          git checkout -b "$B" && git add topics.py
+          git commit -qm "주간 원고 ${{ steps.at.outputs.date }} (${{ steps.at.outputs.at }}번부터)"
+          git push -q -u origin "$B"
+          [ -s out/pr_body.md ] || echo "Claude가 PR 설명을 남기지 않았습니다. 원고를 직접 확인해 주세요." > out/pr_body.md
+          printf "\n\n" >> out/pr_body.md && cat out/check_report.md >> out/pr_body.md
+          printf "\n\n병합하면 %s번 차례부터 발행됩니다. 이틀 안에 병합하지 못해 그 번호가 지나가면 검사가 실패하니, 워크플로를 다시 실행하세요.\n" "${{ steps.at.outputs.at }}" >> out/pr_body.md
+          gh pr create --draft --base main --head "$B" --title "주간 원고 ${{ steps.at.outputs.date }}" --body-file out/pr_body.md
