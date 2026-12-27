@@ -1112,6 +1112,13 @@ on('GET', '/privacy', () => page({ title: '개인정보처리방침', back: '/',
 const NOW = 'b7e2c94d1f5a4e08a6c3d7f19b20e845';
 on('GET', `/${NOW}.txt`, () => new Response(NOW, { headers: { 'content-type': 'text/plain' } }));
 on('GET', '/robots.txt', (c) => new Response(`User-agent: *\nDisallow: /me\nDisallow: /my\nDisallow: /admin\nSitemap: ${c.base}/sitemap.xml\n`));
+// 네이버에 내는 글 목록. 본문 전체를 담는다. 새 읽을거리를 쓰면 여기 날짜도 적는다
+const WROTE = { open: '2026-12-25', move: '2026-12-25', office: '2026-12-25', pack: '2026-12-27', first: '2026-12-27', shot: '2026-12-27' };
+on('GET', '/rss.xml', (c) => {
+  const at = (d) => new Date(`${d}T09:00:00+09:00`).toUTCString(), l = Object.entries(TIPS).filter(([k]) => WROTE[k]).sort(([a], [b]) => WROTE[b].localeCompare(WROTE[a]));
+  const text = (x) => `<p>${x.lead}</p>${x.b()}${x.q.map(([q, a]) => `<h3>${q}</h3><p>${a}</p>`).join('')}`.replace(/<svg.*?<\/svg>|<i [^>]*><\/i>/gs, '').replace(/<i [^>]*>\s*<\/i>/g, '').replace(/ (class|aria-[a-z]+)="[^"]*"/g, '');
+  return new Response(`<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>${SITE}</title><link>${c.base}/</link><description>작가와 구매자가 직접 만나는 곳, 한점의 읽을거리</description><language>ko</language><lastBuildDate>${at(WROTE[l[0][0]])}</lastBuildDate>${l.map(([k, x]) => `<item><title>${esc(x.t)}</title><link>${c.base}/tip/${k}</link><guid>${c.base}/tip/${k}</guid><pubDate>${at(WROTE[k])}</pubDate><description><![CDATA[${text(x)}]]></description></item>`).join('')}</channel></rss>`, { headers: { 'content-type': 'application/rss+xml; charset=utf-8' } });
+});
 on('GET', '/sitemap.xml', async (c) => {
   const d = today(), [a, w] = await c.db.batch([c.db.prepare(`SELECT a.id FROM artists a WHERE ${OPEN} LIMIT 5000`).bind(d), c.db.prepare(`SELECT w.id FROM works w JOIN artists a ON a.id = w.artist_id WHERE ${OPEN} ORDER BY w.created DESC LIMIT 20000`).bind(d)]);
   const towns = await openCities(c), kinds = await Promise.all(towns.map((at) => kindsOf(c, at))), urls = ['/', '/buy', '/sell', '/wall', '/space', '/art', '/artists', '/shop', '/join', '/ask', ...Object.keys(DAYS).map((k) => `/for/${k}`), '/guide', '/guide/artist', ...Object.values(TOOLS).map((x) => x[0]), ...towns.flatMap((at, i) => ['', 'rent', ...kinds[i]].map((k) => cityPath(k, at))), ...a.results.map((x) => `/artist/${x.id}`), ...w.results.map((x) => `/art/${x.id}`)];
