@@ -59,7 +59,7 @@ h2{font-size:24px;line-height:1.32}.btn,.two a,.card img,.pick label{transition:
 main.wide{gap:26px}.home>section{margin-top:44px!important}.home h2{font-size:26px;line-height:1.3;text-wrap:balance}
 .front header{position:absolute;left:0;right:0;z-index:2}.front header .r{color:var(--ink);font-weight:700}
 .hero.main{position:relative;padding:0;background:#d8e4ec}.hero.main>div{display:block;max-width:none}.hero.main .txt{position:absolute;z-index:1;left:0;right:0;top:0;padding:62px 20px 0;gap:6px}.hero.main h1{font-size:25px;line-height:1.34}.hero.main .txt p{font-size:16px}
-.hero.main .shot img{height:min(133.4vw,500px);object-position:50% 100%;-webkit-mask:none;mask:none}
+.hero.main .shot img{height:133.4vw;object-position:50% 100%;-webkit-mask:none;mask:none}
 .season{display:grid}.season li{position:relative;display:grid;grid-template-columns:1fr;gap:2px;padding:0 0 26px 34px}.season li::before{content:'';position:absolute;left:0;top:3px;bottom:-3px;width:12px;background:var(--c)}.season li:first-child::before{border-radius:6px 6px 0 0}.season li:last-child::before{border-radius:0 0 6px 6px;bottom:0}.season li:last-child{padding-bottom:4px}.season b{font:800 20px/1.3 var(--big);letter-spacing:-.04em}
 .card .ph{border-radius:14px}.card b{font-size:21px}.box{border-radius:16px;padding:20px}
 .end{background:var(--deep);color:#fff;margin-top:20px}.end>div{max-width:1040px;margin:0 auto;padding:52px 20px 56px;display:grid;gap:26px}.end h2{font-size:30px;line-height:1.32}.end p{color:#c5d3cc}.end .shot{border-radius:14px;overflow:hidden}.end+footer{border-top:0}
@@ -68,6 +68,8 @@ main.wide{gap:26px}.home>section{margin-top:44px!important}.home h2{font-size:26
 .why li{padding:18px 0 18px 22px;border:0;position:relative}.why li::before{content:'';position:absolute;left:0;top:22px;bottom:20px;width:5px;border-radius:3px;background:var(--c)}.why b{font-size:20px;margin:2px 0 3px}
 .memo{border:0;border-radius:4px;background:#fff;box-shadow:0 1px 2px rgba(16,41,31,.18),0 10px 30px -12px rgba(16,41,31,.32);padding:24px 20px}.memo>p:not(.small){padding:14px 0;border-top:2px solid var(--ink);border-bottom:1px solid var(--line)}
 .lab,form>label{font-size:17px}.deal{border-radius:16px;overflow:hidden;background:var(--deep);color:#fff}.deal .s-gift{border-radius:0}.deal .s-gift img{aspect-ratio:4/3}.deal .sum{background:none;border-radius:0;padding:22px 20px 24px}.deal .sub,.deal .small{color:#c5d3cc}.deal .sum b.big{color:var(--gold);font-size:38px}
+/* 큰 휴대폰보다 넓고 PC보다 좁은 화면: 글을 하늘색 바탕에 따로 둔다 */
+@media (min-width:481px) and (max-width:759px){.hero.main .txt{position:static;padding-bottom:18px}.hero.main .shot img{height:380px;object-position:50% 88%}}
 @media (hover:hover){.btn:hover{background:#0f3022}.btn.line:hover,.btn.red:hover{background:#edf4f1}.btn.gold:hover{background:#f7c766}.two a:first-child:hover{background:#0f3022}.two a+a:hover{background:#edf4f1}.card:hover img{transform:scale(1.025)}.card img{transition:transform .35s}}
 @media (min-width:760px){h2{font-size:28px}.home h2{font-size:32px}.home>section{margin-top:72px!important}
 .hero.main>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;align-items:center}.hero.main .txt{position:static;padding:40px 48px 40px max(20px,calc(50vw - 500px));gap:16px}.hero.main h1{font-size:clamp(36px,4.1vw,56px);line-height:1.22}.hero.main .txt p{font-size:20px}.hero.main .shot img{height:min(76vh,640px)}
