@@ -126,8 +126,7 @@ const val = (c: C, k: string, d: unknown = "") => { const v = c.form?.get(k); re
 const FACT = h`<p class="sub small">과일과 씨앗을 얻는 세계 작물의 약 75%가 벌 같은 꽃가루 매개자의 도움을 받습니다. (유엔식량농업기구)</p>`;
 async function home(c: C) {
   const l = (await openFarms()).slice(0, 3);
-  return page({ title: NAME, home: true, wide: true, who: c.farm ? "farm" : "", body: h`
-<section class="hero"><div><div class="txt stack"><h1>꿀벌이 사라져도<br>인류는 삽니다.<br>다만, 과일이 귀해집니다.</h1><p>올해 선물은 우리 회사의 양봉장에서.</p></div>${tubes}</div></section>
+  return page({ title: NAME, home: true, wide: true, who: c.farm ? "farm" : "", top: h`<section class="hero"><div><div class="txt stack"><h1>꿀벌이 사라져도<br>인류는 삽니다.<br>다만, 과일이 귀해집니다.</h1><p>올해 선물은 우리 회사의 양봉장에서.</p></div>${tubes}</div></section>`, body: h`
 <nav class="two" aria-label="시작하기"><a href="${at("/start")}"><b>회사예요</b><span>선물할 꿀을 양봉장에 예약합니다</span></a><a href="${at("/join")}"><b>양봉농가예요</b><span>꿀을 뜨기 전에 팔 곳을 정합니다</span></a></nav>
 <section class="half" style="margin-top:18px"><div class="stack"><h2>회사 한 곳과 양봉장 한 곳이 한 해를 약속합니다</h2><p>명절마다 비슷한 선물 대신, 봄에 양봉장을 정하고 그해 뜬 꿀을 우리 회사 이름으로 받습니다. 어차피 쓸 선물 예산이 한 농가의 판로가 됩니다.</p>${FACT}</div>
 <ol class="steps"><li><b>1~4월</b><span>양봉장을 정하고 계약합니다</span></li><li><b>5~6월</b><span>꿀을 뜨고 날짜와 장소를 회사에 알립니다</span></li><li><b>7~8월</b><span>검사에 통과한 꿀만 담습니다</span></li><li><b>9월</b><span>추석 전에 회사로 보냅니다</span></li></ol></section>
