@@ -3,6 +3,7 @@ import { sql } from "@/lib/server/db";
 import { fail } from "@/lib/server/http";
 import { cleanup as cleanupDongnehwaga } from "@/dongnehwaga/env";
 import { cleanup as cleanupFive } from "@/fiveseconds/server";
+import { cleanup as cleanupHoney } from "@/honey/server";
 
 // Vercel Cron(매일 19:00 UTC = 04:00 KST). Authorization: Bearer CRON_SECRET
 export async function GET(req: NextRequest) {
@@ -11,5 +12,6 @@ export async function GET(req: NextRequest) {
   await sql`select cleanup_expired()`;
   await cleanupDongnehwaga();
   await cleanupFive();
+  await cleanupHoney();
   return NextResponse.json({ ok: true });
 }
