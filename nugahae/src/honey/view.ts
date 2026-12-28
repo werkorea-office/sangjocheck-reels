@@ -37,7 +37,7 @@ dl.kv{display:grid;grid-template-columns:fit-content(52%) 1fr;gap:9px 18px}dl.kv
 .hero{background:var(--sky);padding:22px 20px 10px;overflow:hidden}.hero>div{max-width:1000px;margin:0 auto;display:grid;gap:16px}
 .shot{position:relative}.shot img{width:100%;height:auto;object-fit:cover}.shot figcaption{position:absolute;right:8px;bottom:7px;padding:2px 7px;border-radius:4px;background:rgba(20,38,31,.62);color:#fff;font-size:12px;line-height:1.5}
 .hero.main{padding:8px 0 0;background:linear-gradient(#dfeaee,#d9e6ef 150px)}.hero.main>div{gap:8px}.hero.main .txt{padding:0 20px;gap:5px}.hero.main .shot img{height:268px;object-position:50% 100%;-webkit-mask:linear-gradient(transparent,#000 34px);mask:linear-gradient(transparent,#000 34px)}
-.full{margin:-12px -20px 0}.s-gift{border-radius:12px;overflow:hidden}
+.ph .shot,.ph .shot img{height:100%}.full{margin:-12px -20px 0}.s-gift{border-radius:12px;overflow:hidden}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two a{display:flex;flex-direction:column;justify-content:center;min-height:100px;padding:10px 14px;border-radius:12px;text-decoration:none;background:var(--go);color:#fff}.two a b{font:800 20px/1.35 var(--big);letter-spacing:-.04em}.two a span{font-size:14.5px;line-height:1.4;opacity:.92}.two a+a{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--go)}
 .steps li{display:grid;grid-template-columns:88px 1fr;gap:14px;padding:14px 0;border-top:1px solid var(--line)}.steps li>b{color:#8a5408}
 .track li{position:relative;padding:0 0 18px 32px}.track li::before{content:'';position:absolute;left:4px;top:7px;width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 2px #9fb0a9}.track li::after{content:'';position:absolute;left:10px;top:24px;bottom:-3px;width:1.5px;background:var(--line)}.track li:last-child::after{display:none}.track .y::before{background:var(--honey);box-shadow:none}.track .n{font-weight:700}.track .n::before{box-shadow:inset 0 0 0 4px var(--honey)}.track li:not(.y):not(.n){color:var(--sub)}
@@ -55,7 +55,7 @@ footer{border-top:1px solid var(--line);color:var(--sub);font-size:14px;line-hei
 
 // 꽃마다 다른 꿀 색
 const HUES: [string, string, string][] = [["아까시", "5월", "#f3dc94"], ["때죽", "5~6월", "#ecc25c"], ["야생화", "6월", "#d9932b"], ["밤", "6월", "#6b3512"]];
-// 만든 사진. 농가 소개와 채밀 기록에는 절대 쓰지 않는다(농가가 찍은 사진만)
+// 만든 사진. 실제 농가의 소개와 채밀 기록에는 절대 쓰지 않는다(농가가 찍은 사진만). farm-* 는 화면 견본에만 쓴다
 const IMG = "/nugahae/images/honey";
 export const shot = (file: string, alt: string, w: number, hh: number, note = "AI로 만든 연출 사진") => h`<figure class="shot s-${file}"><img src="${IMG}/${file}.webp" alt="${alt}" width="${w}" height="${hh}"><figcaption>${note}</figcaption></figure>`;
 export const blank = new Raw(`<svg viewBox="0 0 400 300" aria-hidden="true" preserveAspectRatio="xMidYMid slice"><rect width="400" height="300" fill="#dfeaee"/><path d="M0 220q90-60 190-26t210-30v136H0z" fill="#9dbba6"/><path d="M0 250q120-44 220-10t180-14v74H0z" fill="#5f8a70"/>${[90, 150, 210, 270].map((x, i) => `<rect x="${x}" y="${222 - i * 3}" width="38" height="34" fill="${HUES[i][2]}"/><rect x="${x - 3}" y="${216 - i * 3}" width="44" height="7" fill="#fff"/>`).join("")}</svg>`);

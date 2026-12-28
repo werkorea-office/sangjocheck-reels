@@ -93,7 +93,7 @@ async function openFarms(): Promise<Farm[]> {
   const l = await sql`select * from honey.farms where state = 'on' and until >= ${kst()} order by checked desc, created desc limit 200`;
   return (l.length ? [...l] : SAMPLES).map(forPublic);
 }
-const photo = (f: Farm) => h`<div class="ph">${f.photo ? h`<img src="${at(`/img/${f.photo}`)}" alt="${f.name} 사진" loading="lazy">` : blank}</div>`;
+const photo = (f: Farm) => h`<div class="ph">${f.photo ? h`<img src="${at(`/img/${f.photo}`)}" alt="${f.name} 사진" loading="lazy">` : f.sample ? shot(f.moves ? "farm-move" : "farm-stay", f.moves ? "벌통을 실은 작은 트럭이 밤꽃 핀 산길 옆에 서 있는 모습" : "아까시 꽃이 핀 산자락에 벌통이 두 줄로 놓인 모습", 1000, 750) : blank}</div>`;
 const moveText = (m: boolean) => (m ? "꽃을 따라 옮겨 다니는 양봉장" : "한자리에서 뜨는 양봉장");
 const card = (f: Farm) => h`<a class="card" href="${at(`/farm/${f.id}`)}">${photo(f)}<b>${f.name}</b><span class="sub small">${f.place} · ${f.flowers || "꽃 정보 준비 중"}</span><br>${f.sample ? h`<span class="tag w">화면 견본</span>` : h`<span class="tag">자격 확인 완료</span>`}</a>`;
 
