@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { sql } from "@/lib/server/db";
 import { allow, clientIp } from "@/lib/server/rateLimit";
-import { NAME, PREFIX, Raw, blank, h, lines, page, shot, won } from "./view";
+import { HUES, NAME, PREFIX, Raw, blank, h, lines, page, shot, won } from "./view";
 import { privacy, terms } from "./docs";
 
 // 한 회사, 한 양봉장: 회사 한 곳의 선물과 자격이 확인된 양봉농가 한 곳을 잇는다. 표는 모두 honey 스키마 안에만 만든다.
@@ -123,15 +123,15 @@ const err = (m?: string) => (m ? h`<p class="err" role="alert">${m}</p>` : "");
 const val = (c: C, k: string, d: unknown = "") => { const v = c.form?.get(k); return typeof v === "string" ? v : d; };
 
 /* ---------- 손님 화면 ---------- */
-const FACT = h`<p class="sub small">과일과 씨앗을 얻는 세계 작물의 약 75%가 벌 같은 꽃가루 매개자의 도움을 받습니다. (유엔식량농업기구)</p>`;
+const SEASON = [["1~4월", "양봉장을 정하고 계약합니다"], ["5~6월", "꿀을 뜨고 날짜와 장소를 알립니다"], ["7~8월", "검사에 통과한 꿀만 담습니다"], ["9월", "추석 전에 회사로 보냅니다"]];
+const FACT = h`<p class="small">과일과 씨앗을 얻는 세계 작물의 약 75%가 벌 같은 꽃가루 매개자의 도움을 받습니다. (유엔식량농업기구)</p>`;
 async function home(c: C) {
   const l = (await openFarms()).slice(0, 3);
-  return page({ title: NAME, home: true, wide: true, who: c.farm ? "farm" : "", top: h`<section class="hero main"><div><div class="txt stack"><h1>꿀벌이 사라져도<br>인류는 삽니다.<br>다만, 과일이 귀해집니다.</h1><p>올해 선물은 우리 회사의 양봉장에서.</p></div>${shot("hero", "아까시 꽃 아래 나무 탁자에 놓인 꿀 네 병. 연한 노랑부터 짙은 밤색까지 색이 다르다", 864, 820)}</div></section>`, body: h`
+  return page({ title: NAME, home: true, wide: true, who: c.farm ? "farm" : "", top: h`<section class="hero main"><div><div class="txt stack"><h1>꿀벌이 사라져도 인류는 삽니다.<br>다만, 과일이 귀해집니다.</h1><p>올해 선물은 우리 회사의 양봉장에서.</p></div>${shot("hero-full", "아까시 꽃 아래 나무 탁자에 놓인 꿀 네 병. 연한 노랑부터 짙은 밤색까지 색이 다르다", 1080, 1440)}</div></section>`, body: h`
 <nav class="two" aria-label="시작하기"><a href="${at("/start")}"><b>회사예요</b><span>선물할 꿀을 양봉장에 예약합니다</span></a><a href="${at("/join")}"><b>양봉농가예요</b><span>꿀을 뜨기 전에 팔 곳을 정합니다</span></a></nav>
-<section class="half" style="margin-top:18px"><div class="stack"><h2>회사 한 곳과 양봉장 한 곳이 한 해를 약속합니다</h2><p>명절마다 비슷한 선물 대신, 봄에 양봉장을 정하고 그해 뜬 꿀을 우리 회사 이름으로 받습니다. 어차피 쓸 선물 예산이 한 농가의 판로가 됩니다.</p>${FACT}</div>
-<ol class="steps"><li><b>1~4월</b><span>양봉장을 정하고 계약합니다</span></li><li><b>5~6월</b><span>꿀을 뜨고 날짜와 장소를 회사에 알립니다</span></li><li><b>7~8월</b><span>검사에 통과한 꿀만 담습니다</span></li><li><b>9월</b><span>추석 전에 회사로 보냅니다</span></li></ol></section>
-<section class="stack" style="gap:18px;margin-top:18px"><h2>자격이 확인된 양봉장만 들어옵니다</h2><div class="cards">${l.map(card)}</div><a class="btn line" href="${at("/farms")}">양봉장 모두 보기</a></section>
-<section class="stack" style="margin-top:18px"><h2>직원에게는 꿀을, 농가에는 내년을, 식탁에는 과일을.</h2><a class="btn" href="${at("/start")}">우리 회사 선물 계산해 보기</a></section>` });
+<section class="stack"><h2>회사 한 곳과 양봉장 한 곳이<br>한 해를 약속합니다</h2><p>명절마다 비슷한 선물 대신, 봄에 양봉장을 정하고 그해 뜬 꿀을 우리 회사 이름으로 받습니다. 어차피 쓸 선물 예산이 한 농가의 판로가 됩니다.</p></section>
+<section style="margin-top:0!important"><ol class="season">${SEASON.map(([m, t], i) => h`<li style="--c:${HUES[i][2]}"><b>${m}</b><span>${t}</span></li>`)}</ol></section>
+<section class="stack" style="gap:18px;margin-top:18px"><h2>자격이 확인된 양봉장만 들어옵니다</h2><div class="cards">${l.map(card)}</div><a class="btn line" href="${at("/farms")}">양봉장 모두 보기</a></section>`, end: h`<section class="end"><div><div class="stack" style="gap:20px"><h2>직원에게는 꿀을,<br>농가에는 내년을,<br>식탁에는 과일을.</h2>${FACT}<a class="btn gold" href="${at("/start")}">우리 회사 선물 계산해 보기</a></div>${shot("gift", "초록색 상자에 담긴 나무 뚜껑 꿀병과 하얀 아까시 꽃", 864, 850, "AI로 만든 연출 사진. 실제 병과 상자는 다를 수 있습니다")}</div></section>` });
 }
 async function farms(c: C) { const l = await openFarms(); return page({ title: "양봉장 보기", wide: true, who: c.farm ? "farm" : "", body: h`<div class="stack"><h1>양봉장 보기</h1><p class="sub">양봉농가 등록증과 연락처를 확인한 곳만 보입니다.${l[0]?.sample ? " 지금은 화면 견본입니다. 첫 양봉장을 확인하고 있습니다." : ""}</p></div><div class="cards">${l.map(card)}</div>` }); }
 async function farmPage(c: C, fid: string) {
@@ -139,8 +139,8 @@ async function farmPage(c: C, fid: string) {
   return page({ title: f.name, who: c.farm ? "farm" : "", body: h`<div class="card">${photo(f)}</div><div class="stack">${f.sample ? h`<span class="tag w">화면 견본</span>` : h`<span class="tag">자격 확인 완료 · ${kday(f.checked)}</span>`}<h1>${f.name}</h1><p>${f.intro ? lines(f.intro) : "소개를 준비하고 있습니다."}</p></div><dl class="kv"><dt>지역</dt><dd>${f.place}</dd><dt>꿀 뜨는 방법</dt><dd>${moveText(f.moves)}</dd><dt>뜨는 꿀</dt><dd>${f.flowers || "준비 중"}</dd></dl>${f.sample ? h`<p class="sub">견본이라 고를 수 없습니다. 선물 신청은 먼저 하실 수 있습니다.</p><a class="btn" href="${at("/start")}">선물 신청하기</a>` : h`<a class="btn" href="${at(`/start?farm=${f.id}`)}">이 양봉장에 예약하기</a><p class="sub small">양봉장마다 한 해에 맡는 양이 정해져 있습니다. 다 찼을 때는 다른 양봉장을 소개해 드립니다.</p>`}` });
 }
 const MEMO = "기존 명절 선물 예산 안에서, 양봉농가 한 곳이 뜬 국산 꿀을 미리 예약해 구매하고자 합니다. 꿀 뜬 날짜와 장소를 기록으로 받으며, 검사에 통과한 꿀만 납품받습니다. 납품 뒤에는 구매한 꿀의 양과 양봉장이 적힌 기여 확인서를 받아 사회공헌 자료로 보관할 수 있습니다.";
-const WHY = h`<section class="stack"><h2>햄과 참치에게는 미안하지만</h2><p>선물 예산은 그대로 두고, 가는 곳만 바꿔 보세요. 한 번 쓰는 돈에 고마워할 곳이 넷이나 생깁니다.</p><ul class="why"><li><span>직원에게</span><b>“이거 우리 회사 양봉장 꿀이야.”</b>집에 가서 할 말이 생기는 선물입니다.</li><li><span>농가에</span><b>팔 걱정은 덜고, 벌 걱정만 합니다.</b>꿀을 뜨기 전에 팔 곳이 정해집니다.</li><li><span>자연에</span><b>벌통 곁에 사람이 남습니다.</b>양봉이 이어져야 꿀벌을 돌볼 사람도 있습니다.</li><li><span>인류에</span><b>거창한 건 아니고, 과일은 계속 먹자는 이야기입니다.</b>과일과 씨앗을 얻는 세계 작물의 약 75%가 꽃가루 매개자의 도움을 받습니다. (유엔식량농업기구)</li></ul></section>
-<section class="memo"><h2>결재 문장은 저희가 써 두었습니다</h2><p>${MEMO}</p><button type="button" class="btn line mini" data-copy data-text="${MEMO}">그대로 복사하기</button><p class="sub small">벌만 부지런하면 됩니다. 총무팀은 정시에 퇴근하세요.</p></section><a class="btn" href="#ask">우리 회사 선물 계산하기</a>`;
+const WHY = h`<section class="stack"><h2>햄과 참치에게는 미안하지만</h2><p>선물 예산은 그대로 두고, 가는 곳만 바꿔 보세요. 한 번 쓰는 돈에 고마워할 곳이 넷이나 생깁니다.</p><ul class="why"><li style="--c:${HUES[0][2]}"><span>직원에게</span><b>“이거 우리 회사 양봉장 꿀이야.”</b>집에 가서 할 말이 생기는 선물입니다.</li><li style="--c:${HUES[1][2]}"><span>농가에</span><b>팔 걱정은 덜고, 벌 걱정만 합니다.</b>꿀을 뜨기 전에 팔 곳이 정해집니다.</li><li style="--c:${HUES[2][2]}"><span>자연에</span><b>벌통 곁에 사람이 남습니다.</b>양봉이 이어져야 꿀벌을 돌볼 사람도 있습니다.</li><li style="--c:${HUES[3][2]}"><span>인류에</span><b>거창한 건 아니고, 과일은 계속 먹자는 이야기입니다.</b>과일과 씨앗을 얻는 세계 작물의 약 75%가 꽃가루 매개자의 도움을 받습니다. (유엔식량농업기구)</li></ul></section>
+<section class="memo"><h2>결재 문장, 써 두었습니다</h2><p>${MEMO}</p><button type="button" class="btn line mini" data-copy data-text="${MEMO}">그대로 복사하기</button><p class="sub small">벌만 부지런하면 됩니다. 총무팀은 정시에 퇴근하세요.</p></section><a class="btn" href="#ask">우리 회사 선물 계산하기</a>`;
 async function start(c: C, e?: string) {
   const ks = await kits(), want = String(val(c, "want", c.url.searchParams.get("farm") ?? "")), f = want ? (await openFarms()).find((x) => x.id === want && !x.sample) : undefined, ds = dues(), kit = val(c, "set", "b"), due = val(c, "due", ds[0]?.[0] ?? "day");
   return page({ title: "우리 회사 선물 신청", status: e ? 400 : 200, top: e ? undefined : h`<section class="hero say"><div><div class="stack"><p><b>농가와 자연, 인류를 생각한 달콤한 소비</b></p><h1>일은 벌이 할게요.<br>생색은 회사가 내세요.</h1><p>이제 여러분의 회사가 주인공입니다.</p></div></div></section>${shot("office", "사무실에서 직원들이 초록색 상자에서 꿀병을 꺼내 보며 웃는 모습", 1248, 620)}`, body: h`${e ? "" : WHY}<div class="stack" id="ask"><h2>우리 회사 선물 신청</h2><p class="sub">아직 계약이 아닙니다. 통화로 확인하고 양봉장이 정해진 뒤에 계약합니다.</p></div>${err(e)}
@@ -148,7 +148,7 @@ async function start(c: C, e?: string) {
 <fieldset style="border:0;margin:0;padding:0"><legend class="lab">언제 선물하시나요?</legend><div class="pick">${ds.map(([d, n]) => h`<label><input type="radio" name="due" value="${d}" ${due === d ? "checked" : ""}><span>${n} <small>${kday(d)}</small></span></label>`)}<label><input type="radio" name="due" value="day" ${due === "day" ? "checked" : ""}><span>창립일 같은 다른 날</span></label></div><div id="day" style="margin-top:12px"><label>받을 날짜<input type="date" name="day" min="${kst(60)}" max="${kst(600)}" value="${val(c, "day")}"></label></div></fieldset>
 <fieldset style="border:0;margin:0;padding:0"><legend class="lab">어떤 세트로 할까요?</legend><div class="pick">${ks.map((k) => h`<label><input type="radio" name="set" value="${k.key}" data-won="${k.price}" data-g="${k.grams}" ${kit === k.key ? "checked" : ""}><span><b>${k.name}</b><small>한 세트 ${won(k.price)}</small></span></label>`)}</div></fieldset>
 <label>몇 세트가 필요하세요?<small>${MIN}세트부터 ${MAX.toLocaleString("ko-KR")}세트까지 신청하실 수 있습니다.</small><input name="count" inputmode="numeric" required maxlength="5" value="${val(c, "count", "250")}"></label>
-${shot("gift", "초록색 상자에 담긴 나무 뚜껑 꿀병과 하얀 아까시 꽃", 864, 850, "AI로 만든 연출 사진. 실제 병과 상자는 다를 수 있습니다")}<div class="sum" aria-live="polite"><span class="sub">예상 금액</span><b class="big num" id="total"></b><span class="num" id="kg"></span><p class="small" style="margin-top:8px">꿀, 병과 상자, 회사 이름 띠지, 검사, 한 곳 배송이 들어 있습니다. 세금과 최종 금액은 견적서로 알려 드립니다.</p></div>
+<div class="deal">${shot("gift", "초록색 상자에 담긴 나무 뚜껑 꿀병과 하얀 아까시 꽃", 864, 850, "AI로 만든 연출 사진. 실제 병과 상자는 다를 수 있습니다")}<div class="sum" aria-live="polite"><span class="sub">예상 금액</span><b class="big num" id="total"></b><span class="num" id="kg"></span><p class="small" style="margin-top:8px">꿀, 병과 상자, 회사 이름 띠지, 검사, 한 곳 배송이 들어 있습니다. 세금과 최종 금액은 견적서로 알려 드립니다.</p></div></div>
 <label>띠지에 넣을 말<small>비워 두시면 회사 이름만 넣습니다. 나중에 바꿀 수 있습니다.</small><input name="band" maxlength="30" value="${val(c, "band")}" placeholder="예: 한 해 동안 고맙습니다"></label>
 <label>회사 이름<input name="company" required maxlength="40" autocomplete="organization" value="${val(c, "company")}"></label><label>회사가 있는 곳<input name="region" required maxlength="30" value="${val(c, "region")}" placeholder="예: 충북 충주시"></label>
 <label>담당자 이름<input name="person" required maxlength="20" autocomplete="name" value="${val(c, "person")}"></label><label>전화번호<input name="phone" type="tel" required maxlength="14" autocomplete="tel" value="${val(c, "phone")}"></label><label>이메일<small>견적서를 받으실 곳입니다. 없으면 비워 두세요.</small><input name="email" type="email" maxlength="80" autocomplete="email" value="${val(c, "email")}"></label>
