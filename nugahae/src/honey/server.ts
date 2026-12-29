@@ -169,12 +169,13 @@ const saved = (c: C, phone = "") => (c.url.searchParams.get("pw") ? h`<p class="
 const SEASON = [["1~4월", "양봉장을 정하고 계약해요"], ["5~6월", "꿀을 뜨고 날짜와 장소를 알려요"], ["7~8월", "검사에 통과한 꿀만 담아요"], ["9월", "추석 전에 회사로 보내요"]];
 const FACT = h`<p class="small">과일과 씨앗을 얻는 세계 작물의 약 75%가 벌 같은 꽃가루 매개자의 도움을 받아요. <span class="nw">(유엔식량농업기구)</span></p>`;
 async function home(c: C) {
-  const l = (await openFarms()).slice(0, 3);
+  const all = await openFarms(), gray = await leads(), l = all.slice(0, 3), real = all.filter((f) => !f.sample).length, sum = real + gray.length;
   return page({ title: NAME, home: true, wide: true, who: role(c), top: h`<section class="hero main"><div><div class="txt stack"><h1>꿀벌이 사라져도 인류는 살아요.<br>다만, 과일이 귀해져요.</h1><p>올해 선물은 우리 회사의 양봉장에서.</p></div>${shot("hero-full", "아까시 꽃 아래 나무 탁자에 놓인 꿀 네 병. 연한 노랑부터 짙은 밤색까지 색이 다르다", 1080, 1440)}</div></section>`, body: h`
 <nav class="two" aria-label="시작하기"><a href="${at("/start")}"><b>회사예요</b><span>선물할 꿀을 양봉장에 예약해요</span></a><a href="${at("/join")}"><b>양봉농가예요</b><span>꿀을 뜨기 전에 팔 곳을 정해요</span></a></nav>
 <section class="stack"><h2>회사 한 곳과 양봉장 한 곳이<br>한 해를 약속해요</h2><p>명절마다 비슷한 선물 대신, 봄에 양봉장을 정하고 그해 뜬 꿀을 우리 회사 이름으로 받아요. 어차피 쓸 선물 예산이 한 농가의 판로가 돼요.</p></section>
 <section style="margin-top:0!important"><ol class="season">${SEASON.map(([m, t], i) => h`<li style="--c:${HUES[i][2]}"><b>${m}</b><span>${t}</span></li>`)}</ol></section>
-<section class="stack" style="gap:18px;margin-top:18px"><h2>자격이 확인된 양봉장만 들어와요</h2><div class="cards">${l.map(card)}</div><a class="btn line" href="${at("/farms")}">양봉장 모두 보기</a></section>`, end: h`<section class="end"><div><div class="stack" style="gap:20px"><h2>직원에게는 꿀을,<br>농가에는 내년을,<br>식탁에는 과일을.</h2>${FACT}<a class="btn gold" href="${at("/start")}">우리 회사 선물 계산해 보기</a></div>${shot("gift", "초록색 상자에 담긴 나무 뚜껑 꿀병과 하얀 아까시 꽃", 864, 850, "AI로 만든 연출 사진. 실제 병과 상자는 다를 수 있어요")}</div></section>` });
+<section class="mapsec"><div class="stack"><h2>전국 양봉장 <span class="num">${sum}</span>곳을<br>찾아 두었어요</h2><p>${real ? h`그중 ${real}곳은 자격을 확인했어요. 나머지는 아직 계약하지 않은 곳이에요.` : "공개된 자료에서 찾은 곳이고, 아직 계약하지 않았어요."} 자격이 확인된 양봉장부터 예약을 받아요.</p>${combKey(all)}<a class="btn dark" href="${at("/farms")}">우리 지역 양봉장 보기</a></div>${combMap(all, gray)}</section>
+<section class="stack" style="gap:18px"><h2>${real ? "자격이 확인된 양봉장이에요" : "함께하면 이런 페이지가 생겨요"}</h2><div class="cards">${l.map(card)}</div></section>`, end: h`<section class="end"><div><div class="stack" style="gap:20px"><h2>직원에게는 꿀을,<br>농가에는 내년을,<br>식탁에는 과일을.</h2>${FACT}<a class="btn gold" href="${at("/start")}">우리 회사 선물 계산해 보기</a></div>${shot("gift", "초록색 상자에 담긴 나무 뚜껑 꿀병과 하얀 아까시 꽃", 864, 850, "AI로 만든 연출 사진. 실제 병과 상자는 다를 수 있어요")}</div></section>` });
 }
 type Lead = { id: string; name: string; area: string; city: string; src: string; url: string; state: string };
 // 처음 목록은 한 번만 넣는다. 이미 있는 줄(숨긴 곳 포함)은 건드리지 않는다
@@ -183,7 +184,18 @@ async function leads(all = false) {
   if (!seeded) { for (const [i, n, a, ci, src, url] of LEADS) await sql`insert into honey.leads values (${i}, ${n}, ${a}, ${ci}, ${src}, ${url}, 'on', ${kst()}) on conflict (id) do nothing`; seeded = true; }
   return (await sql`select * from honey.leads where ${all} or state = 'on' order by area, city, name limit 2000`) as unknown as Lead[];
 }
-const leadCard = (x: Lead) => h`<a class="lead" href="${at(`/lead/${x.id}`)}"><span class="th">${blank}</span><span><b>${x.name}</b><small>${x.area} ${x.area === "세종" ? "" : x.city}</small></span><span class="chip off">참여 전</span></a>`;
+// 벌집 지도. 흰 칸은 자료로 찾아 둔 곳, 검은 칸은 자격을 확인한 곳. 견본은 세지 않는다
+const COMB: [string, number, number][] = [["인천", 0.5, 0], ["경기", 1.5, 0], ["강원", 2.5, 0], ["충남", 0, 1], ["세종", 1, 1], ["충북", 2, 1], ["경북", 3, 1], ["전북", 0.5, 2], ["대전", 1.5, 2], ["대구", 2.5, 2], ["울산", 3.5, 2], ["전남광주", 1, 3], ["경남", 2, 3], ["부산", 3, 3], ["제주", 0.5, 4]];
+const hex = (x: number, y: number, w: number) => [[0, -1.1547], [1, -0.5774], [1, 0.5774], [0, 1.1547], [-1, 0.5774], [-1, -0.5774]].map(([a, b]) => `${(x + (a * w) / 2).toFixed(1)},${(y + (b * w) / 2).toFixed(1)}`).join(" ");
+function combMap(all: Farm[], gray: Lead[]) {
+  return h`<nav class="comb" aria-label="지도에서 지역 고르기"><svg viewBox="0 0 450 456" role="group">${COMB.map(([a, cx, cy]) => {
+    const on = all.filter((f) => !f.sample && f.area === a).length, n = on + gray.filter((x) => x.area === a).length, x = 50 + cx * 100, y = 58 + cy * 86, name = a === "전남광주" ? "전남·광주" : a;
+    const cell = h`<polygon points="${hex(x, y, 94)}"/><text x="${x}" y="${n ? y - 8 : y + 7}">${name}</text>${n ? h`<text class="n" x="${x}" y="${y + 24}">${n}</text>` : ""}`;
+    return n ? h`<a href="${at(`/farms?area=${encodeURIComponent(a)}`)}" class="${on ? "on" : ""}" aria-label="${name} ${n}곳${on ? `, 자격 확인 ${on}곳` : ""}">${cell}</a>` : h`<g class="no">${cell}</g>`;
+  })}</svg></nav>`;
+}
+const combKey = (all: Farm[]) => h`<p class="key"><span><i></i>찾아 둔 양봉장</span><span><i class="on"></i>자격을 확인한 양봉장${all.some((f) => !f.sample) ? "" : " (첫 농가를 기다려요)"}</span></p>`;
+const leadCard = (x: Lead) => h`<a class="lead" href="${at(`/lead/${x.id}`)}"><span class="th" aria-hidden="true">${x.name.replace(/[^가-힣0-9]/g, "")[0] ?? "꿀"}</span><b>${x.name}</b><small>${x.city} · 참여 전</small></a>`;
 async function leadPage(c: C, lid: string, e?: string) {
   const x = (await leads()).find((l) => l.id === lid); if (!x) return none();
   return page({ title: x.name, who: role(c), status: e ? 400 : 200, body: h`<div class="stack"><span class="chips"><span class="chip off">참여 전</span></span><h1>${x.name}</h1><p class="sub">${x.area} ${x.area === "세종" ? "" : x.city}</p></div>${err(e)}
@@ -205,9 +217,10 @@ async function adminLead(c: C, lid: string) {
 async function farms(c: C) {
   const all = await openFarms(), gray = await leads(), open = openAreas(all), more = AREAS.filter((a) => !open.includes(a) && gray.some((x) => x.area === a)), pick = [...open, ...more].find((a) => a === c.url.searchParams.get("area")) ?? "", l = pick ? all.filter((f) => f.area === pick) : all, g = pick ? gray.filter((x) => x.area === pick) : gray, on = (x: boolean) => (x ? new Raw('aria-current="page"') : ""), chip = (a: string, k: string) => h`<a href="${at(`/farms?area=${encodeURIComponent(a)}`)}" class="${k}" ${on(a === pick)}>${a}</a>`;
   return page({ title: pick ? `${pick} 양봉장` : "전국 양봉장", wide: true, who: role(c), body: h`<div class="stack"><h1>${pick || "전국"} 양봉장</h1><p class="sub">색이 있는 곳은 자격을 확인한 양봉장이에요. 흑백은 아직 함께하지 않는 곳이에요.${all[0]?.sample ? " 지금 색이 있는 두 곳은 화면 견본이에요." : ""}</p></div>
-<nav class="areas" aria-label="지역 고르기"><a href="${at("/farms")}" ${on(!pick)}>전국</a>${open.map((a) => chip(a, ""))}${more.map((a) => chip(a, "none"))}</nav>
+${pick ? "" : h`<section class="mapsec"><div class="stack"><h2><span class="num">${gray.length + all.filter((f) => !f.sample).length}</span>곳을 찾아 두었어요</h2><p>지역을 누르면 그 지역 양봉장만 볼 수 있어요.</p>${combKey(all)}</div>${combMap(all, gray)}</section>`}
+${pick ? h`<nav class="areas" aria-label="지역 고르기"><a href="${at("/farms")}" ${on(!pick)}>전국</a>${open.map((a) => chip(a, ""))}${more.map((a) => chip(a, "none"))}</nav>` : ""}
 ${l.length ? h`<div class="cards">${l.map(card)}</div>` : ""}
-${g.length ? h`<section class="leads"><h2>아직 함께하지 않는 양봉장</h2><p class="sub small">공개된 자료에서 이름과 지역만 옮겼어요. 저희와 계약한 곳이 아니라서 고를 수 없어요.</p><div>${g.map(leadCard)}</div></section>` : ""}
+${g.length ? h`<section class="leads"><h2>아직 함께하지 않는 양봉장</h2><p class="sub small">공개된 자료에서 이름과 지역만 옮겼어요. 저희와 계약한 곳이 아니라서 고를 수 없어요.</p>${AREAS.filter((a) => g.some((x) => x.area === a)).map((a) => { const t = g.filter((x) => x.area === a); return h`${pick ? "" : h`<h3>${a} <span>${t.length}</span></h3>`}<div>${t.map(leadCard)}</div>`; })}</section>` : ""}
 <section class="box"><h2>${pick || "우리 지역"} 양봉장을 더 찾으세요?</h2><p class="sub">여기에 없는 양봉장도 많아요.</p><a class="btn line" href="https://map.naver.com/p/search/${encodeURIComponent(`${pick ? `${pick} ` : ""}양봉장`)}" target="_blank" rel="noopener">네이버 지도에서 보기</a></section>
 <p class="sub">우리 양봉장도 올리고 싶으시면 <a href="${at("/join")}">농가로 들어와 주세요</a>.</p>` });
 }
