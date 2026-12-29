@@ -388,15 +388,15 @@ async function paper(t: string) {
    농가는 신청하고, 디시전에스가 심사해 해마다 정한 자리만큼만 승인한다. 자리 수는 설정에서 바꾼다. 자리가 차면 승인도 막히므로 화면의 숫자는 늘 사실이다. */
 type Call = { year: number; seats: number; until: string };
 async function callNow(): Promise<Call & { taken: number; shut: boolean }> {
-  const [x] = await sql`select v from honey.settings where k = 'call'`, v: Call = { year: +kst().slice(0, 4) + (+kst().slice(5, 7) > 9 ? 1 : 0), seats: 10, until: "", ...(x ? JSON.parse(x.v) : {}) };
+  const [x] = await sql`select v from honey.settings where k = 'call'`, y = +kst().slice(0, 4) + (+kst().slice(5, 7) > 9 ? 1 : 0), v: Call = { year: y, seats: 10, until: `${y}-04-30`, ...(x ? JSON.parse(x.v) : {}) };
   const taken = (await sql`select count(*)::int n from honey.farms where state = 'on' and until >= ${kst()} and owner <> ''`)[0].n as number;
   return { ...v, taken, shut: taken >= v.seats || (!!v.until && v.until < kst()) };
 }
 async function join(c: C, e?: string) {
   const x = await leadOf(String(val(c, "lead", c.url.searchParams.get("lead") ?? "")));
   const k = await callNow();
-  return page({ card: `${k.year}년 함께할 양봉장 ${k.seats}곳을 심사해 선정해요.`, title: "농가 입점 신청", status: e ? 400 : 200, body: h`<div class="full">${shot("hands", "꿀이 가득 찬 벌집틀을 두 손으로 들어 올리는 모습", 1248, 760)}</div><div class="stack"><h1>${k.year}년 함께할<br>양봉장 ${k.seats}곳을 선정해요</h1><p>아무 꿀이나 회사 선물로 내보내지 않아요. 신청하신 양봉장을 심사해서 승인한 곳만 회사와 연결해 드려요.</p>
-<dl class="kv"><dt>모집</dt><dd>${k.seats}곳</dd><dt>승인한 양봉장</dt><dd>${k.taken}곳</dd><dt>신청 마감</dt><dd>${k.until ? kday(k.until) : "자리가 찰 때까지"}</dd></dl>${k.shut ? h`<p class="ok"><b>올해 모집은 끝났어요.</b><br>지금 신청하시면 빈자리가 생기거나 다음 모집 때 먼저 심사해 드려요.</p>` : ""}</div>
+  return page({ card: `${k.year}년 함께할 양봉장 ${k.seats}곳을 심사해 선정해요. ${k.until ? `${kday(k.until)} 마감.` : ""}`, title: "농가 입점 신청", status: e ? 400 : 200, body: h`<div class="full">${shot("hands", "꿀이 가득 찬 벌집틀을 두 손으로 들어 올리는 모습", 1248, 760)}</div><div class="stack"><h1>${k.year}년 함께할<br>양봉장 ${k.seats}곳을 선정해요</h1><p>아무 꿀이나 회사 선물로 내보내지 않아요. 신청하신 양봉장을 심사해서 승인한 곳만 회사와 연결해 드려요.</p>
+<dl class="kv"><dt>모집</dt><dd>선착순 ${k.seats}곳</dd><dt>승인한 양봉장</dt><dd>${k.taken}곳</dd><dt>신청 마감</dt><dd>${k.until ? kday(k.until) : "자리가 찰 때까지"}</dd></dl><p class="sub small">심사를 통과한 순서대로 승인해요. ${k.until ? "자리가 먼저 차면 일찍 마감해요." : ""}</p>${k.shut ? h`<p class="ok"><b>올해 모집은 끝났어요.</b><br>지금 신청하시면 빈자리가 생기거나 다음 모집 때 먼저 심사해 드려요.</p>` : ""}</div>
 <section class="box"><h2>이런 양봉장을 뽑아요</h2><ul class="marks"><li class="y"><b>등록된 양봉농가</b><span>시·군·구에 등록이 살아 있어야 해요</span></li><li class="y"><b>직접 기른 벌의 천연꿀</b><span>사양꿀이나 다른 곳에서 사 온 꿀은 받지 않아요</span></li><li class="y"><b>약속한 양을 채울 벌통</b><span>벌통 수에 맞는 양만 맡겨요</span></li><li class="y"><b>숨기지 않는 양봉장</b><span>꿀 뜬 날과 곳을 기록하고, 계약 전에 저희가 찾아가 봐요</span></li><li class="y"><b>검사에 통과하는 꿀</b><span>납품할 꿀마다 검사하고, 떨어지면 받지 않아요</span></li></ul></section>
 <section class="gain"><h2>선정된 양봉장이<br>받는 것</h2><ol><li><b>조합 수매가보다 높은 값</b><span>${COOP_YEAR}년 한국양봉농협 수매가 가운데 가장 비싼 밤꿀 1+등급보다도, 1kg에 드리는 값이 더 높아요.</span></li><li><b>꿀을 뜨기 전에 30%</b><span>계약할 때 먼저 드려요. 나머지 70%는 납품하고 7일 안에 드려요.</span></li><li><b>떼지 않는 금액</b><span>신청비도 수수료도 없어요. 병, 상자, 띠지, 검사비, 배송비는 저희가 내요.</span></li><li><b>영업 없는 한 해</b><span>회사 찾기, 상담, 견적, 계약, 수금까지 저희가 해요.</span></li><li><b>내 양봉장의 이름</b><span>드럼에 섞이지 않고, 심사를 통과한 양봉장으로 회사에 소개돼요.</span></li></ol></section>
 <section class="box"><h2>${COOP_YEAR}년 조합 수매가</h2><p class="sub small">한 드럼(${DRUM}kg) 값이에요. 저희가 드리는 값과 견주어 보세요.</p><dl class="kv num">${COOP.map(([n, v]) => h`<dt>${n}</dt><dd>${won(v)}</dd>`)}</dl><p class="sub small">자료: 축산신문 <a href="${NEWS}272285" target="_blank" rel="noopener">6월</a>, <a href="${NEWS}272745" target="_blank" rel="noopener">7월</a> 기사</p><p><b>저희가 드리는 정확한 금액은 심사를 통과하면 보여 드려요.</b> 회사에는 보이지 않아야 해서 여기에는 적지 않아요.</p></section>
@@ -409,8 +409,8 @@ async function join(c: C, e?: string) {
 // 선정 공고. 지부나 시청에 보내고 인쇄해 붙일 수 있다. 해, 자리 수, 마감은 설정을 그대로 따른다
 async function notice(c: C) {
   const k = await callNow(), q = qrPath(`${SITE}/join`);
-  return page({ card: `기업 선물에 쓸 꿀을 낼 양봉장 ${k.seats}곳을 심사해 선정합니다.`, title: `${k.year}년 양봉장 선정 공고`, who: role(c), body: h`<article class="paper note"><p class="sub">디시전에스 「${NAME}」</p><h1>${k.year}년 기업 선물<br>양봉장 선정 공고</h1><p>회사 한 곳과 한 해 계약을 맺고<br>기업 선물에 쓸 꿀을 낼 양봉장을 심사해 선정합니다.</p>
-<dl class="kv"><dt>선정</dt><dd>${k.seats}곳</dd><dt>신청 마감</dt><dd>${k.until ? kday(k.until) : "자리가 찰 때까지"}</dd><dt>신청비</dt><dd>없음</dd></dl>
+  return page({ card: `기업 선물에 쓸 꿀을 낼 양봉장 ${k.seats}곳을 심사해 선정합니다. ${k.until ? `${kday(k.until)} 마감.` : ""}`, title: `${k.year}년 양봉장 선정 공고`, who: role(c), body: h`<article class="paper note"><p class="sub">디시전에스 「${NAME}」</p><h1>${k.year}년 기업 선물<br>양봉장 선정 공고</h1><p>회사 한 곳과 한 해 계약을 맺고<br>기업 선물에 쓸 꿀을 낼 양봉장을 심사해 선정합니다.</p>
+<dl class="kv"><dt>선정</dt><dd>선착순 ${k.seats}곳</dd><dt>신청 마감</dt><dd>${k.until ? kday(k.until) : "자리가 찰 때까지"}</dd><dt>신청비</dt><dd>없음</dd></dl><p class="sub small">심사를 통과한 순서대로 선정합니다. ${k.until ? "자리가 먼저 차면 일찍 마감합니다. " : ""}회사와의 계약은 선정된 양봉장부터 맺습니다.</p>
 <section><h2>신청 자격</h2><ul><li>시·군·구에 등록된 양봉농가</li><li>벌을 직접 길러 뜬 국산 천연꿀 (사양꿀 제외)</li><li>꿀 뜬 날과 장소를 기록하고 공개할 수 있는 곳</li><li>품질 검사와 양봉장 방문 확인에 응하는 곳</li></ul></section>
 <section><h2>심사 순서</h2><p>신청 → 서류 심사 → 전화 심사 → 승인</p><p class="sub small">통과하지 못한 곳에도 까닭을 알려 드립니다. 승인은 1년마다 다시 심사합니다.</p></section>
 <section><h2>선정된 양봉장의 조건</h2><ul><li>${COOP_YEAR}년 한국양봉농협 수매가의 가장 높은 등급보다 높은 값</li><li>계약할 때 30%, 납품 뒤 7일 안에 70% 지급</li><li>수수료 없음. 병, 상자, 띠지, 검사비, 배송비는 디시전에스 부담</li><li>병에 담기, 상자 포장, 채밀 기록은 양봉장에서</li></ul></section>
