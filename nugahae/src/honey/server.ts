@@ -220,7 +220,7 @@ async function farms(c: C) {
 ${pick ? "" : h`<section class="mapsec"><div class="stack"><h2><span class="num">${gray.length + all.filter((f) => !f.sample).length}</span>곳을 찾아 두었어요</h2><p>지역을 누르면 그 지역 양봉장만 볼 수 있어요.</p>${combKey(all)}</div>${combMap(all, gray)}</section>`}
 ${pick ? h`<nav class="areas" aria-label="지역 고르기"><a href="${at("/farms")}" ${on(!pick)}>전국</a>${open.map((a) => chip(a, ""))}${more.map((a) => chip(a, "none"))}</nav>` : ""}
 ${l.length ? h`<div class="cards">${l.map(card)}</div>` : ""}
-${g.length ? h`<section class="leads"><h2>아직 함께하지 않는 양봉장</h2><p class="sub small">공개된 자료에서 이름과 지역만 옮겼어요. 저희와 계약한 곳이 아니라서 고를 수 없어요.</p>${AREAS.filter((a) => g.some((x) => x.area === a)).map((a) => { const t = g.filter((x) => x.area === a); return h`${pick ? "" : h`<h3>${a} <span>${t.length}</span></h3>`}<div>${t.map(leadCard)}</div>`; })}</section>` : ""}
+${g.length ? h`<section class="leads"><h2>아직 함께하지 않는 양봉장</h2><p class="sub small">공개된 자료에서 이름과 지역만 옮겼어요. 저희와 계약한 곳이 아니라서 고를 수 없어요.</p>${AREAS.filter((a) => g.some((x) => x.area === a)).map((a) => { const t = g.filter((x) => x.area === a); return h`${pick ? "" : h`<h3>${a} <span>${t.length}</span>${t.length > 4 ? h`<a href="${at(`/farms?area=${encodeURIComponent(a)}`)}" aria-label="${a} 양봉장 모두 보기">모두 보기</a>` : ""}</h3>`}<div>${(pick ? t : t.slice(0, 4)).map(leadCard)}</div>`; })}</section>` : ""}
 <section class="box"><h2>${pick || "우리 지역"} 양봉장을 더 찾으세요?</h2><p class="sub">여기에 없는 양봉장도 많아요.</p><a class="btn line" href="https://map.naver.com/p/search/${encodeURIComponent(`${pick ? `${pick} ` : ""}양봉장`)}" target="_blank" rel="noopener">네이버 지도에서 보기</a></section>
 <p class="sub">우리 양봉장도 올리고 싶으시면 <a href="${at("/join")}">농가로 들어와 주세요</a>.</p>` });
 }
