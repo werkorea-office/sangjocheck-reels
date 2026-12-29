@@ -106,7 +106,8 @@ const SAMPLES: Row[] = [
   { id: "sample1", name: "견본 양봉장 가", place: "충북", intro: "한자리에서 봄을 기다려요. 아까시가 피는 열흘을 위해 한 해를 준비해요.", flowers: "아까시, 야생화", photo: "", moves: 0, checked: "", page: { since: 1998, best: "5월 첫 주에 뜬 아까시 꿀이요. 맑고 순해요.", learn: "서두른다고 꽃이 먼저 피지는 않더라고요." } },
   { id: "sample2", name: "견본 양봉장 나", place: "전북", intro: "꽃을 따라 남쪽에서 북쪽으로 올라가요. 뜬 곳마다 날짜와 장소를 적어요.", flowers: "아까시, 때죽, 밤", photo: "", moves: 1, checked: "", page: { since: 2011, best: "6월에 뜬 밤꿀이요. 진하고 쌉싸름해요.", learn: "부지런한 쪽은 늘 벌이에요." } },
 ];
-const AREAS = ["서울", "인천", "경기", "강원", "충북", "충남", "대전", "세종", "전북", "전남광주", "경북", "대구", "경남", "부산", "울산", "제주"];
+// 농가를 받는 지역. 서울은 받지 않는다. 회사에는 농가가 있는 지역만 열어 보인다(openAreas)
+const AREAS = ["인천", "경기", "강원", "충북", "충남", "대전", "세종", "전북", "전남광주", "경북", "대구", "경남", "부산", "울산", "제주"];
 async function openFarms(): Promise<Farm[]> {
   const y = seasonOf(dues()[0]?.[0] ?? kst(200)), l = await sql`select f.*, (select count(*)::int from honey.reqs x where x.farm_id = f.id and x.season = ${y} and x.state = any(${LIVE})) n, (select coalesce(sum(x.count * x.grams), 0)::int from honey.reqs x where x.farm_id = f.id and x.season = ${y} and x.state = any(${LIVE})) g from honey.farms f where state = 'on' and until >= ${kst()} order by checked desc, created desc limit 1000`;
   return (l.length ? [...l] : SAMPLES).map(forPublic);
@@ -115,6 +116,7 @@ const photo = (f: Farm) => h`<div class="ph">${f.photo ? h`<img src="${at(`/img/
 const moveText = (m: boolean) => (m ? "꽃을 따라 옮겨 다니는 양봉장" : "한자리에서 뜨는 양봉장");
 // 농민 얼굴: 본인이 올리고 공개에 동의한 사진만. 만든 사진은 견본에도 쓰지 않는다
 const face = (f: Farm, cls = "") => (f.face ? h`<img class="face ${cls}" src="${at(`/img/${f.face}`)}" alt="${f.name}에서 벌을 기르는 분" loading="lazy">` : cls === "big" ? h`<svg class="face big" viewBox="0 0 96 96" role="img" aria-label="농민 사진 자리"><rect width="96" height="96" fill="#ffe98a"/><circle cx="48" cy="42" r="15" fill="#fff"/><path d="M18 96c0-20 13-31 30-31s30 11 30 31z" fill="#fff"/><path d="M20 35c8-4 14-5 16-15 4-6 20-6 24 0 2 10 8 11 16 15-14 6-42 6-56 0z" fill="#c98a1b"/></svg>` : "");
+const openAreas = (l: Farm[]) => AREAS.filter((a) => l.some((f) => f.area === a));
 const badge = (f: Farm) => (f.sample ? h`<span class="chip y">화면 견본</span>` : h`<span class="chip y">자격 확인</span>${f.open ? h`<span class="chip">올해 예약 가능</span>` : h`<span class="chip off">올해는 마감</span>`}`);
 const card = (f: Farm) => h`<a class="card" href="${at(`/farm/${f.id}`)}"><span class="pho">${photo(f)}${face(f, "on")}</span><b>${f.name}</b><span class="sub small">${f.place}${f.flowers.length ? ` · ${f.flowers.join(", ")}` : ""}</span><span class="chips">${badge(f)}</span></a>`;
 
@@ -163,10 +165,11 @@ async function home(c: C) {
 <section class="stack" style="gap:18px;margin-top:18px"><h2>자격이 확인된 양봉장만 들어와요</h2><div class="cards">${l.map(card)}</div><a class="btn line" href="${at("/farms")}">양봉장 모두 보기</a></section>`, end: h`<section class="end"><div><div class="stack" style="gap:20px"><h2>직원에게는 꿀을,<br>농가에는 내년을,<br>식탁에는 과일을.</h2>${FACT}<a class="btn gold" href="${at("/start")}">우리 회사 선물 계산해 보기</a></div>${shot("gift", "초록색 상자에 담긴 나무 뚜껑 꿀병과 하얀 아까시 꽃", 864, 850, "AI로 만든 연출 사진. 실제 병과 상자는 다를 수 있어요")}</div></section>` });
 }
 async function farms(c: C) {
-  const all = await openFarms(), n = (a: string) => all.filter((f) => f.area === a).length, areas = [...AREAS].sort((a, b) => +!!n(b) - +!!n(a)), pick = AREAS.find((a) => a === c.url.searchParams.get("area")) ?? "", l = pick ? all.filter((f) => f.area === pick) : all, on = (x: boolean) => (x ? new Raw('aria-current="page"') : "");
+  const all = await openFarms(), areas = openAreas(all), pick = areas.find((a) => a === c.url.searchParams.get("area")) ?? "", l = pick ? all.filter((f) => f.area === pick) : all, on = (x: boolean) => (x ? new Raw('aria-current="page"') : "");
   return page({ title: pick ? `${pick} 양봉장` : "전국 양봉장", wide: true, who: role(c), body: h`<div class="stack"><h1>${pick || "전국"} 양봉장</h1><p class="sub">등록증과 연락처를 확인한 곳만 있어요.${all[0]?.sample ? " 지금은 화면 견본이에요. 첫 양봉장을 확인하고 있어요." : ""}</p></div>
-<nav class="areas" aria-label="지역 고르기"><a href="${at("/farms")}" ${on(!pick)}>전국</a>${areas.map((a) => h`<a href="${at(`/farms?area=${encodeURIComponent(a)}`)}" class="${n(a) ? "" : "none"}" ${on(a === pick)}>${a}</a>`)}</nav>
-${l.length ? h`<div class="cards">${l.map(card)}</div>` : h`<section class="box empty"><h2>${pick} 양봉장을 찾고 있어요</h2><p>이 지역에서 벌을 기르신다면 첫 번째 양봉장이 되어 주세요.</p><a class="btn" href="${at("/join")}">농가로 들어오기</a><a class="btn line" href="${at("/farms")}">다른 지역 보기</a></section>`}` });
+<nav class="areas" aria-label="지역 고르기"><a href="${at("/farms")}" ${on(!pick)}>전국</a>${areas.map((a) => h`<a href="${at(`/farms?area=${encodeURIComponent(a)}`)}" ${on(a === pick)}>${a}</a>`)}</nav>
+<div class="cards">${l.map(card)}</div>
+<p class="sub">양봉장이 들어온 지역만 열려요. 우리 지역도 열고 싶으시면 <a href="${at("/join")}">농가로 들어와 주세요</a>.</p>` });
 }
 // 모든 양봉장 페이지는 이 순서 하나로만 그린다: 사진, 이름, 한눈에, 꿀, 이야기, 사진 두 장, 확인, 세트, 예약
 async function farmPage(c: C, fid: string) {
@@ -181,7 +184,7 @@ async function farmPage(c: C, fid: string) {
 <section><h2>양봉장 둘러보기</h2><div class="pics">${pic(f.hive, "벌통")}${pic(f.work, "꿀 뜨는 날")}</div></section>
 <section><h2>${f.sample ? "이렇게 확인해요" : "이렇게 확인했어요"}</h2>${markList(marks)}</section>
 <section><h2>이런 선물이 돼요</h2><ul class="kits">${ks.map((k) => h`<li><span><b>${k.name}</b><small>${MIN}세트부터</small></span><strong class="num">${won(k.price)}</strong></li>`)}</ul></section></div>
-<div class="dock"><a class="btn" href="${at(f.sample || !f.open ? "/start" : `/start?farm=${f.id}`)}">${f.sample || !f.open ? "우리 회사 선물 신청하기" : "이 양봉장에 예약하기"}</a></div>` });
+<div class="dock"><a class="btn" href="${at(f.sample || !f.open ? "/start" : `/start?farm=${f.id}#ask`)}">${f.sample || !f.open ? "우리 회사 선물 신청하기" : "이 양봉장에 예약하기"}</a></div>` });
 }
 const WHY = h`<section class="stack"><h2>햄과 참치에게는 미안하지만</h2><p>선물 예산은 그대로 두고, 가는 곳만 바꿔 보세요. 한 번 쓰는 돈에 고마워할 곳이 넷이나 생겨요.</p><ul class="why"><li style="--c:${HUES[0][2]}"><span>직원에게</span><b>“이거 우리 회사 양봉장 꿀이야.”</b>집에 가서 할 말이 생기는 선물이에요.</li><li style="--c:${HUES[1][2]}"><span>농가에</span><b>팔 걱정은 덜고, 벌 걱정만 해요.</b>꿀을 뜨기 전에 팔 곳이 정해져요.</li><li style="--c:${HUES[2][2]}"><span>자연에</span><b>벌통 곁에 사람이 남아요.</b>양봉이 이어져야 꿀벌을 돌볼 사람도 있어요.</li><li style="--c:${HUES[3][2]}"><span>인류에</span><b>거창한 건 아니고, 과일은 계속 먹자는 이야기예요.</b>과일과 씨앗을 얻는 세계 작물의 약 75%가 꽃가루 매개자의 도움을 받아요. <span class="nw">(유엔식량농업기구)</span></li></ul></section><a class="btn" href="#ask">우리 회사 선물 계산하기</a>`;
 // 회사가 결재에 붙이는 구매 품의서. data-f 와 data-pct 칸은 위 계산기 값으로 채워지고, data-l 줄이 그대로 복사된다
@@ -196,11 +199,19 @@ const draftDoc = (bond: boolean) => h`<section class="memo" aria-labelledby="mem
 <p class="ttl last" data-l>붙임: 견적서 1부. 끝.</p></article><button type="button" class="btn line" data-draft>문서 전체 복사하기</button><p class="sub small">한글, 워드, 전자결재에 붙여 넣으시면 돼요. 총무팀은 정시에 퇴근하세요. 벌만 야근해요.</p></section>`;
 async function safeNow(): Promise<Safe> { const o: Safe = {}; for (const x of await sql`select k, v from honey.settings where k in ('safe_bond', 'safe_pl')`) o[x.k === "safe_bond" ? "bond" : "pl"] = JSON.parse(x.v); return o; }
 async function safePage(c: C) { return page({ title: "안전고리", who: role(c), body: safeBody(await safeNow(), kst(), (k) => at(`/img/${k}`), at("/start")) }); }
+// 회사는 열린 지역을 고르고, 그 안의 양봉장 하나를 고른다
+function pickFarm(fs: Farm[], f: Farm | undefined, other: boolean) {
+  const areas = openAreas(fs), demo = !!fs[0]?.sample; if (!fs.length) return h`<p class="ok"><b>올해 예약이 모두 찼어요.</b><br>신청해 두시면 자리가 나는 양봉장을 찾아 알려 드려요.</p>`;
+  return h`<fieldset class="fpick" data-areas="${f?.area ?? (areas.length === 1 ? areas[0] : "")}"><legend class="lab">어느 양봉장으로 할까요?</legend><p class="sub small">${demo ? "지금은 사진까지 지어낸 화면 견본이에요. 골라 보실 수는 있지만 신청에는 들어가지 않아요. 실제 양봉장은 통화로 정해요." : "양봉장이 있는 지역만 열려 있어요."}</p>
+<div class="areas js">${areas.map((a) => h`<button type="button" data-area="${a}" aria-pressed="false">${a}</button>`)}</div><p class="sub" data-hint hidden>지역을 먼저 골라 주세요.</p>
+<div class="pick">${fs.map((x) => h`<label data-in="${x.area}"><input type="radio" name="want" value="${x.id}" ${x.id === f?.id ? "checked" : ""}><span class="th">${photo(x)}</span><span><b>${x.name}</b><small>${x.place}${x.flowers.length ? ` · ${x.flowers.join(", ")}` : ""}</small></span></label>`)}</div>
+${demo ? "" : h`<label class="tick"><input type="checkbox" name="other" value="1" ${other ? "checked" : ""}><span>이 양봉장이 어려우면 다른 양봉장도 괜찮아요.</span></label>`}</fieldset>`;
+}
 async function start(c: C, e?: string) {
   const safe = await safeNow();
-  const ks = await kits(), want = String(val(c, "want", c.url.searchParams.get("farm") ?? "")), f = want ? (await openFarms()).find((x) => x.id === want && !x.sample) : undefined, ds = dues(), kit = val(c, "set", "b"), due = val(c, "due", ds[0]?.[0] ?? "day");
+  const ks = await kits(), want = String(val(c, "want", c.url.searchParams.get("farm") ?? "")), fs = (await openFarms()).filter((x) => x.open), f = fs.find((x) => x.id === want), ds = dues(), kit = val(c, "set", "b"), due = val(c, "due", ds[0]?.[0] ?? "day");
   return page({ title: "우리 회사 선물 신청", who: role(c), status: e ? 400 : 200, top: e ? undefined : h`<section class="hero say"><div><div class="stack"><p><b>농가와 자연, 인류를 생각한 달콤한 소비</b></p><h1>일은 벌이 할게요.<br>생색은 회사가 내세요.</h1><p>이제 여러분의 회사가 주인공이에요.</p></div></div></section>${shot("office", "사무실에서 직원들이 초록색 상자에서 꿀병을 꺼내 보며 웃는 모습", 1248, 620)}`, body: h`${e ? "" : WHY}<div class="stack" id="ask"><h2>우리 회사 선물 신청</h2><p class="sub">아직 계약이 아니에요. 통화로 확인하고 양봉장이 정해진 뒤에 계약해요.</p></div>${err(e)}
-<form method="post" action="${at("/start")}" class="stack" style="gap:24px" data-calc>${f ? h`<input type="hidden" name="want" value="${f.id}"><p class="ok"><b>${f.name}</b>에 먼저 물을게요.</p><label class="tick"><input type="checkbox" name="other" value="1" ${val(c, "other", c.form ? "" : "1") ? "checked" : ""}><span>이 양봉장이 어려우면 다른 양봉장도 괜찮아요.</span></label>` : ""}
+<form method="post" action="${at("/start")}" class="stack" style="gap:24px" data-calc>${pickFarm(fs, f, !!val(c, "other", c.form ? "" : "1"))}
 <fieldset style="border:0;margin:0;padding:0"><legend class="lab">언제 선물하시나요?</legend><div class="pick">${ds.map(([d, n]) => h`<label><input type="radio" name="due" value="${d}" data-name="${n}" ${due === d ? "checked" : ""}><span>${n} <small>${kday(d)}</small></span></label>`)}<label><input type="radio" name="due" value="day" ${due === "day" ? "checked" : ""}><span>창립일 같은 다른 날</span></label></div><div id="day" style="margin-top:12px"><label>받을 날짜<input type="date" name="day" min="${kst(60)}" max="${kst(600)}" value="${val(c, "day")}"></label></div></fieldset>
 <fieldset style="border:0;margin:0;padding:0"><legend class="lab">어떤 세트로 할까요?</legend><div class="pick">${ks.map((k) => h`<label><input type="radio" name="set" value="${k.key}" data-kit="${k.name}" data-won="${k.price}" data-g="${k.grams}" ${kit === k.key ? "checked" : ""}><span><b>${k.name}</b><small>한 세트 ${won(k.price)}</small></span></label>`)}</div></fieldset>
 <label>몇 세트가 필요하세요?<small>${MIN}세트부터 ${MAX.toLocaleString("ko-KR")}세트까지 신청하실 수 있어요.</small><input name="count" inputmode="numeric" required maxlength="5" value="${val(c, "count", "250")}"></label>
@@ -219,7 +230,8 @@ async function startPost(c: C) {
   if (!name) { due = clean(f.get("day")); if (!/^\d{4}-\d{2}-\d{2}$/.test(due) || Number.isNaN(Date.parse(due)) || due < kst(60) || due > kst(600)) stop("받을 날짜를 두 달 뒤부터 골라 주세요."); name = kday(due); }
   const company = text(f, "company", "회사 이름을", 40), region = text(f, "region", "회사가 있는 곳을", 30), person = text(f, "person", "담당자 이름을", 20), phone = phoneOf(f), email = clean(f.get("email")).slice(0, 80), band = clean(f.get("band")).slice(0, 30), want = clean(f.get("want")).slice(0, 40);
   if (email && !/^\S+@\S+\.\S+$/.test(email)) stop("이메일을 다시 확인해 주세요."); agree(f); await limit(`start|${c.ip}`, 10);
-  const token = id(16), okWant = want && !want.startsWith("sample") && (await sql`select 1 from honey.farms where id = ${want}`).length ? want : "";
+  const fs = (await openFarms()).filter((x) => x.open && !x.sample); if (fs.length && !fs.some((x) => x.id === want)) stop(want ? "그사이 예약이 찬 양봉장이에요. 다른 양봉장을 골라 주세요." : "양봉장을 골라 주세요.");
+  const token = id(16), okWant = fs.some((x) => x.id === want) ? want : "";
   await sql`insert into honey.reqs (id, token, company, person, phone, email, region, due, due_name, season, kit, count, grams, price, pay, band, want, other, created, moved, buyer_id) values (${id()}, ${token}, ${company}, ${person}, ${phone}, ${email}, ${region}, ${due}, ${name}, ${seasonOf(due)}, ${k!.name}, ${count}, ${k!.grams}, ${k!.price}, ${k!.pay}, ${band}, ${okWant}, ${okWant && !f.get("other") ? 0 : 1}, ${kst()}, ${kst()}, ${c.buyer?.id ?? ""})`;
   return go(`/r/${token}?new=1`);
 }
