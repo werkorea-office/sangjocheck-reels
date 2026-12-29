@@ -14,7 +14,7 @@ import { HOOKS, alive, brief, safeBody, type Cert, type Safe } from "./safe";
 //  2) 회사가 보는 화면에는 농가가 받는 값(pay), 벌통 수, 계약 수, 우리 몫을 절대 내보내지 않는다. 회사 화면은 forCompany()와 forPublic()이 고른 칸만 쓴다.
 
 // 관리자 비밀번호를 정하는 한 번짜리 링크의 지문(링크 자체는 여기 적지 않는다). 잊으면 새 링크를 만들어 이 값을 바꾼다
-const SET_LINK = process.env.HONEY_SET_LINK ?? "186665f3f5467e7250095c14d2a2d7df27842ec4cd378a4edf38362b1e6d91e3";
+const SET_LINK = process.env.HONEY_SET_LINK ?? "28c079a1f233162ff4aeeb2efc65e1a985bad99d441036ea23954dbcb154d4d8";
 const SCHEMA = `
 create schema if not exists honey;
 create table if not exists honey.settings(k text primary key, v text not null);
