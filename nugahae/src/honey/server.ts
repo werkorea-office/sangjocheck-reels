@@ -65,8 +65,10 @@ const PAYS = [
   { name: "잔금", pct: 30, when: "포장을 마치고 보내기 전", doc: "출고 전", wit: "꿀단지 출발 신호", why: "입금이 확인되면 회사로 출발해요." },
 ];
 const parts = (total: number) => { const a = PAYS.slice(0, -1).map((p) => Math.round((total * p.pct) / 100)); return [...a, total - a.reduce((x, y) => x + y, 0)]; };
-const MIN = 100, MAX = 1000, HARVEST_LOW = 3.2; // 흉년(통당 5.4kg)에도 납품할 수 있게 통당 3.2kg까지만 맡긴다
+const MIN = 100, HARVEST_LOW = 3.2; // 흉년(통당 5.4kg)에도 납품할 수 있게 통당 3.2kg까지만 맡긴다
 const FARM_KG = 300, FARM_DEALS = 2;
+// 한 번에 받을 수 있는 세트 수: 양봉장 한 곳이 맡는 양(FARM_KG)을 넘을 수 없다
+const most = (grams: number) => Math.floor((FARM_KG * 1000) / grams);
 async function kits(): Promise<Kit[]> { const [r] = await sql`select v from honey.settings where k = 'kits'`; const s = r ? JSON.parse(r.v) : {}; return KITS.map((k) => ({ ...k, ...(s[k.key] ?? {}) })); }
 const HOLIDAYS = [["2027-02-07", "2027년 설"], ["2027-09-15", "2027년 추석"], ["2028-01-27", "2028년 설"], ["2028-10-03", "2028년 추석"], ["2029-02-13", "2029년 설"], ["2029-09-22", "2029년 추석"]];
 const dues = () => HOLIDAYS.filter(([d]) => d >= kst(60)).slice(0, 2);
@@ -213,8 +215,8 @@ async function start(c: C, e?: string) {
   return page({ title: "우리 회사 선물 신청", who: role(c), status: e ? 400 : 200, top: e ? undefined : h`<section class="hero say"><div><div class="stack"><p><b>농가와 자연, 인류를 생각한 달콤한 소비</b></p><h1>일은 벌이 할게요.<br>생색은 회사가 내세요.</h1><p>이제 여러분의 회사가 주인공이에요.</p></div></div></section>${shot("office", "사무실에서 직원들이 초록색 상자에서 꿀병을 꺼내 보며 웃는 모습", 1248, 620)}`, body: h`${e ? "" : WHY}<div class="stack" id="ask"><h2>우리 회사 선물 신청</h2><p class="sub">아직 계약이 아니에요. 통화로 확인하고 양봉장이 정해진 뒤에 계약해요.</p></div>${err(e)}
 <form method="post" action="${at("/start")}" class="stack" style="gap:24px" data-calc>${pickFarm(fs, f, !!val(c, "other", c.form ? "" : "1"))}
 <fieldset style="border:0;margin:0;padding:0"><legend class="lab">언제 선물하시나요?</legend><div class="pick">${ds.map(([d, n]) => h`<label><input type="radio" name="due" value="${d}" data-name="${n}" ${due === d ? "checked" : ""}><span>${n} <small>${kday(d)}</small></span></label>`)}<label><input type="radio" name="due" value="day" ${due === "day" ? "checked" : ""}><span>창립일 같은 다른 날</span></label></div><div id="day" style="margin-top:12px"><label>받을 날짜<input type="date" name="day" min="${kst(60)}" max="${kst(600)}" value="${val(c, "day")}"></label></div></fieldset>
-<fieldset style="border:0;margin:0;padding:0"><legend class="lab">어떤 세트로 할까요?</legend><div class="pick">${ks.map((k) => h`<label><input type="radio" name="set" value="${k.key}" data-kit="${k.name}" data-won="${k.price}" data-g="${k.grams}" ${kit === k.key ? "checked" : ""}><span><b>${k.name}</b><small>한 세트 ${won(k.price)}</small></span></label>`)}</div></fieldset>
-<label>몇 세트가 필요하세요?<small>${MIN}세트부터 ${MAX.toLocaleString("ko-KR")}세트까지 신청하실 수 있어요.</small><input name="count" inputmode="numeric" required maxlength="5" value="${val(c, "count", "250")}"></label>
+<fieldset style="border:0;margin:0;padding:0"><legend class="lab">어떤 세트로 할까요?</legend><div class="pick">${ks.map((k) => h`<label><input type="radio" name="set" value="${k.key}" data-kit="${k.name}" data-won="${k.price}" data-g="${k.grams}" data-max="${most(k.grams)}" ${kit === k.key ? "checked" : ""}><span><b>${k.name}</b><small>한 세트 ${won(k.price)}</small></span></label>`)}</div></fieldset>
+<div class="cnt" data-min="${MIN}"><label for="count">몇 세트가 필요하세요?<small data-range>${ks.map((k) => `${k.name}은 ${MIN}~${most(k.grams)}세트`).join(", ")}</small></label><div><button type="button" data-step="-10" aria-label="10세트 줄이기">−</button><input id="count" name="count" inputmode="numeric" required maxlength="4" value="${val(c, "count", "250")}"><button type="button" data-step="10" aria-label="10세트 늘리기">+</button></div><p class="small" data-note aria-live="polite"></p></div>
 <div class="deal">${shot("gift", "초록색 상자에 담긴 나무 뚜껑 꿀병과 하얀 아까시 꽃", 864, 850, "AI로 만든 연출 사진. 실제 병과 상자는 다를 수 있어요")}<div class="sum" aria-live="polite"><span class="sub">예상 금액</span><b class="big num" id="total"></b><span class="num" id="kg"></span><p class="small" style="margin-top:8px">꿀, 병과 상자, 회사 이름 띠지, 검사, 한 곳 배송이 들어 있어요. 세금과 최종 금액은 견적서로 알려 드려요.</p></div></div>
 <section class="plan" aria-labelledby="planh"><h2 id="planh">돈도 벌처럼,<br>철 따라 움직여요</h2><p class="sub">한꺼번에 내지 않아요. 일이 하나 끝날 때마다 한 번씩, 세 번에 나눠 내요.</p><ol>${PAYS.map((p, j) => h`<li style="--c:${HUES[j][2]};--w:${p.pct}"><div class="top"><b>${p.name} <i>${p.pct}%</i></b><strong class="num" data-pct="${p.pct}"></strong></div><span class="when">${p.when}</span><em>${p.wit}</em><span>${p.why}</span></li>`)}</ol><p class="bad"><b>벌도 쉬는 해가 있어요.</b> 흉년이 들면 동의를 받아 다른 양봉장으로 바꿔요. 그래도 어려우면 받은 돈을 돌려드려요.</p></section>
 ${brief(safe, kst(), at("/safe"))}
@@ -225,7 +227,7 @@ ${draftDoc(alive(safe.bond, kst()))}
 ${consent("선물 상담과 계약을 위한")}<button class="btn">신청하기</button></form>` });
 }
 async function startPost(c: C) {
-  const f = c.form!, ks = await kits(), k = ks.find((x) => x.key === f.get("set")) ?? stop("세트를 골라 주세요."), count = int(f, "count", "세트 수를", MIN, MAX);
+  const f = c.form!, ks = await kits(), k = ks.find((x) => x.key === f.get("set")) ?? stop("세트를 골라 주세요."), count = int(f, "count", "세트 수를", MIN, most(k!.grams));
   let due = clean(f.get("due")), name = dues().find(([d]) => d === due)?.[1] ?? "";
   if (!name) { due = clean(f.get("day")); if (!/^\d{4}-\d{2}-\d{2}$/.test(due) || Number.isNaN(Date.parse(due)) || due < kst(60) || due > kst(600)) stop("받을 날짜를 두 달 뒤부터 골라 주세요."); name = kday(due); }
   const company = text(f, "company", "회사 이름을", 40), region = text(f, "region", "회사가 있는 곳을", 30), person = text(f, "person", "담당자 이름을", 20), phone = phoneOf(f), email = clean(f.get("email")).slice(0, 80), band = clean(f.get("band")).slice(0, 30), want = clean(f.get("want")).slice(0, 40);
@@ -359,7 +361,7 @@ async function stepPost(c: C, what: string, rid: string): Promise<Response> {
     await put(rid, { ready: kst(), bank, acct: seal(acct), tail: acct.slice(-4), holder, biz, nts: biz ? await ntsState(biz) : "" }); return go("/me");
   }
   if (what === "sample") { need(r?.state === "harvest" && !m.sample); await put(rid, { sample: day() }); return go("/me"); }
-  if (what === "ship") { need(r?.state === "pack" && !!m.go && !m.ship); const boxes = int(f, "boxes", "상자 수를", 1, MAX); if (boxes !== r.count) stop(`약속한 상자는 ${r.count}개예요. 다르면 담당자에게 먼저 알려 주세요.`); await put(rid, { ship: { day: day(), boxes, no: clean(f.get("no")).slice(0, 30) } }); return go("/me"); }
+  if (what === "ship") { need(r?.state === "pack" && !!m.go && !m.ship); const boxes = int(f, "boxes", "상자 수를", 1, 9999); if (boxes !== r.count) stop(`약속한 상자는 ${r.count}개예요. 다르면 담당자에게 먼저 알려 주세요.`); await put(rid, { ship: { day: day(), boxes, no: clean(f.get("no")).slice(0, 30) } }); return go("/me"); }
   return none();
 }
 async function me(c: C, e?: string) {
