@@ -4,6 +4,7 @@ import { sql } from "@/lib/server/db";
 import { allow, clientIp } from "@/lib/server/rateLimit";
 import { HUES, NAME, PREFIX, Raw, blank, h, lines, page, shot, won } from "./view";
 import { privacy, terms } from "./docs";
+import { LEADS } from "./leads";
 import { autoMarks, bizOk, ntsState, open, seal, type Mark } from "./check";
 import { HOOKS, alive, brief, safeBody, type Cert, type Safe } from "./safe";
 
@@ -29,6 +30,7 @@ create table if not exists honey.sessions(token text primary key, who text not n
 create table if not exists honey.images(key text primary key, secret integer not null default 0, data bytea not null);
 create table if not exists honey.bonds(req_id text primary key references honey.reqs(id) on delete cascade, org text not null, no text not null, amount bigint not null, until text not null, img text not null, created text not null);
 create table if not exists honey.buyers(id text primary key, phone text not null unique, pass text not null, company text not null, region text not null default '', person text not null, email text not null default '', created text not null);
+create table if not exists honey.leads(id text primary key, name text not null, area text not null, city text not null, src text not null, url text not null, state text not null default 'on', created text not null);
 alter table honey.farms add column if not exists proof jsonb not null default '{}';
 alter table honey.farms add column if not exists page jsonb not null default '{}';
 alter table honey.reqs add column if not exists more jsonb not null default '{}';
@@ -37,7 +39,7 @@ alter table honey.logs add column if not exists kg integer not null default 0;
 `;
 let ready: Promise<void> | undefined;
 const prepared = () => (ready ??= (async () => {
-  const [t] = await sql`select exists(select 1 from information_schema.columns where table_schema = 'honey' and table_name = 'farms' and column_name = 'page') as ok`;
+  const [t] = await sql`select to_regclass('honey.leads') is not null as ok`;
   if (!t.ok) await sql.begin(async (tx) => { await tx`select pg_advisory_xact_lock(20261229)`; await tx.unsafe(SCHEMA); });
 })().catch((e) => { ready = undefined; throw e; }));
 
@@ -66,9 +68,9 @@ const PAYS = [
 ];
 const parts = (total: number) => { const a = PAYS.slice(0, -1).map((p) => Math.round((total * p.pct) / 100)); return [...a, total - a.reduce((x, y) => x + y, 0)]; };
 const MIN = 100, HARVEST_LOW = 3.2; // 흉년(통당 5.4kg)에도 납품할 수 있게 통당 3.2kg까지만 맡긴다
-const FARM_KG = 300, FARM_DEALS = 2;
-// 한 번에 받을 수 있는 세트 수: 양봉장 한 곳이 맡는 양(FARM_KG)을 넘을 수 없다
-const most = (grams: number) => Math.floor((FARM_KG * 1000) / grams);
+const MOST = 1000, FARM_KG = 600, FARM_DEALS = 2; // 600kg = 600g 1,000세트. 벌통이 188통은 되어야 다 맡을 수 있고, 적은 농가는 capKg 가 막는다
+// 한 번에 받는 세트 수. 농가 한 곳이 맡을 수 있는 양(FARM_KG)도 넘을 수 없다
+const most = (grams: number) => Math.min(MOST, Math.floor((FARM_KG * 1000) / grams));
 async function kits(): Promise<Kit[]> { const [r] = await sql`select v from honey.settings where k = 'kits'`; const s = r ? JSON.parse(r.v) : {}; return KITS.map((k) => ({ ...k, ...(s[k.key] ?? {}) })); }
 const HOLIDAYS = [["2027-02-07", "2027년 설"], ["2027-09-15", "2027년 추석"], ["2028-01-27", "2028년 설"], ["2028-10-03", "2028년 추석"], ["2029-02-13", "2029년 설"], ["2029-09-22", "2029년 추석"]];
 const dues = () => HOLIDAYS.filter(([d]) => d >= kst(60)).slice(0, 2);
@@ -166,12 +168,39 @@ async function home(c: C) {
 <section style="margin-top:0!important"><ol class="season">${SEASON.map(([m, t], i) => h`<li style="--c:${HUES[i][2]}"><b>${m}</b><span>${t}</span></li>`)}</ol></section>
 <section class="stack" style="gap:18px;margin-top:18px"><h2>자격이 확인된 양봉장만 들어와요</h2><div class="cards">${l.map(card)}</div><a class="btn line" href="${at("/farms")}">양봉장 모두 보기</a></section>`, end: h`<section class="end"><div><div class="stack" style="gap:20px"><h2>직원에게는 꿀을,<br>농가에는 내년을,<br>식탁에는 과일을.</h2>${FACT}<a class="btn gold" href="${at("/start")}">우리 회사 선물 계산해 보기</a></div>${shot("gift", "초록색 상자에 담긴 나무 뚜껑 꿀병과 하얀 아까시 꽃", 864, 850, "AI로 만든 연출 사진. 실제 병과 상자는 다를 수 있어요")}</div></section>` });
 }
+type Lead = { id: string; name: string; area: string; city: string; src: string; url: string; state: string };
+// 처음 목록은 한 번만 넣는다. 이미 있는 줄(숨긴 곳 포함)은 건드리지 않는다
+let seeded = false;
+async function leads(all = false) {
+  if (!seeded) { for (const [i, n, a, ci, src, url] of LEADS) await sql`insert into honey.leads values (${i}, ${n}, ${a}, ${ci}, ${src}, ${url}, 'on', ${kst()}) on conflict (id) do nothing`; seeded = true; }
+  return (await sql`select * from honey.leads where ${all} or state = 'on' order by area, city, name limit 2000`) as unknown as Lead[];
+}
+const leadCard = (x: Lead) => h`<a class="lead" href="${at(`/lead/${x.id}`)}"><span class="th">${blank}</span><span><b>${x.name}</b><small>${x.area} ${x.area === "세종" ? "" : x.city}</small></span><span class="chip off">참여 전</span></a>`;
+async function leadPage(c: C, lid: string, e?: string) {
+  const x = (await leads()).find((l) => l.id === lid); if (!x) return none();
+  return page({ title: x.name, who: role(c), status: e ? 400 : 200, body: h`<div class="stack"><span class="chips"><span class="chip off">참여 전</span></span><h1>${x.name}</h1><p class="sub">${x.area} ${x.area === "세종" ? "" : x.city}</p></div>${err(e)}
+<p class="ok"><b>아직 함께하지 않는 양봉장이에요.</b><br>저희와 계약했거나 자격을 확인한 곳이 아니에요. 그래서 예약할 수 없어요.</p>
+<p>공개된 자료에서 이름과 지역만 옮겼어요. <a href="${x.url}" target="_blank" rel="noopener nofollow">${x.src} 보기</a></p>
+<section class="box"><h2>이 양봉장의 주인이신가요?</h2><p>가입하고 자격을 확인하면 색이 켜지고 회사의 예약을 받을 수 있어요. 가입비는 없어요.</p><a class="btn" href="${at(`/join?lead=${x.id}`)}">우리 양봉장이에요</a><form method="post" action="${at(`/lead/${x.id}`)}" data-ask="목록에서 바로 뺄까요?"><button class="btn line">목록에서 빼 주세요</button></form><p class="sub small">누르시면 바로 빠지고, 다시 올리지 않아요.</p></section><a href="${at("/farms")}">전국 양봉장으로 돌아가기</a>` });
+}
+async function leadPost(c: C, lid: string) { await limit(`lead|${c.ip}`, 10); await sql`update honey.leads set state = 'off' where id = ${lid} and state = 'on'`; return go("/farms"); }
+async function adminLead(c: C, lid: string) {
+  const f = c.form!, what = clean(f.get("do"));
+  if (what === "add") {
+    const area = AREAS.find((a) => a === f.get("area")) ?? stop("시·도를 골라 주세요."), city = area === "세종" ? "세종시" : text(f, "city", "시·군·구를", 12, 2), url = clean(f.get("url")).slice(0, 300), name = text(f, "name", "양봉장 이름을", 24, 2);
+    if (!/^https?:\/\/\S+\.\S+/.test(url)) stop("어디에 공개된 곳인지 주소를 적어 주세요."); if (/google\.|goo\.gl/.test(url)) stop("구글 지도 내용은 옮겨 저장할 수 없어요. 농장 홈페이지나 공공 쇼핑몰 주소를 적어 주세요.");
+    if ((await sql`select 1 from honey.leads where name = ${name} and area = ${area} and city = ${city}`).length) stop("이미 있는 양봉장이거나, 빼 달라고 한 곳이에요.");
+    await sql`insert into honey.leads values (${id()}, ${name}, ${area}, ${city}, ${text(f, "src", "자료 이름을", 30, 2)}, ${url}, 'on', ${kst()})`;
+  } else if (what === "off" || what === "on") await sql`update honey.leads set state = ${what} where id = ${lid} and state <> 'join'`;
+  return go("/admin/farms");
+}
 async function farms(c: C) {
-  const all = await openFarms(), areas = openAreas(all), pick = areas.find((a) => a === c.url.searchParams.get("area")) ?? "", l = pick ? all.filter((f) => f.area === pick) : all, on = (x: boolean) => (x ? new Raw('aria-current="page"') : "");
-  return page({ title: pick ? `${pick} 양봉장` : "전국 양봉장", wide: true, who: role(c), body: h`<div class="stack"><h1>${pick || "전국"} 양봉장</h1><p class="sub">등록증과 연락처를 확인한 곳만 있어요.${all[0]?.sample ? " 지금은 화면 견본이에요. 첫 양봉장을 확인하고 있어요." : ""}</p></div>
-<nav class="areas" aria-label="지역 고르기"><a href="${at("/farms")}" ${on(!pick)}>전국</a>${areas.map((a) => h`<a href="${at(`/farms?area=${encodeURIComponent(a)}`)}" ${on(a === pick)}>${a}</a>`)}</nav>
-<div class="cards">${l.map(card)}</div>
-<p class="sub">양봉장이 들어온 지역만 열려요. 우리 지역도 열고 싶으시면 <a href="${at("/join")}">농가로 들어와 주세요</a>.</p>` });
+  const all = await openFarms(), gray = await leads(), open = openAreas(all), more = AREAS.filter((a) => !open.includes(a) && gray.some((x) => x.area === a)), pick = [...open, ...more].find((a) => a === c.url.searchParams.get("area")) ?? "", l = pick ? all.filter((f) => f.area === pick) : all, g = pick ? gray.filter((x) => x.area === pick) : gray, on = (x: boolean) => (x ? new Raw('aria-current="page"') : ""), chip = (a: string, k: string) => h`<a href="${at(`/farms?area=${encodeURIComponent(a)}`)}" class="${k}" ${on(a === pick)}>${a}</a>`;
+  return page({ title: pick ? `${pick} 양봉장` : "전국 양봉장", wide: true, who: role(c), body: h`<div class="stack"><h1>${pick || "전국"} 양봉장</h1><p class="sub">색이 있는 곳은 자격을 확인한 양봉장이에요. 흑백은 아직 함께하지 않는 곳이에요.${all[0]?.sample ? " 지금 색이 있는 두 곳은 화면 견본이에요." : ""}</p></div>
+<nav class="areas" aria-label="지역 고르기"><a href="${at("/farms")}" ${on(!pick)}>전국</a>${open.map((a) => chip(a, ""))}${more.map((a) => chip(a, "none"))}</nav>
+${l.length ? h`<div class="cards">${l.map(card)}</div>` : ""}
+${g.length ? h`<section class="leads"><h2>아직 함께하지 않는 양봉장</h2><p class="sub small">공개된 자료에서 이름과 지역만 옮겼어요. 저희와 계약한 곳이 아니라서 고를 수 없어요.</p><div>${g.map(leadCard)}</div></section>` : ""}
+<p class="sub">우리 양봉장도 올리고 싶으시면 <a href="${at("/join")}">농가로 들어와 주세요</a>.</p>` });
 }
 // 모든 양봉장 페이지는 이 순서 하나로만 그린다: 사진, 이름, 한눈에, 꿀, 이야기, 사진 두 장, 확인, 세트, 예약
 async function farmPage(c: C, fid: string) {
@@ -216,7 +245,7 @@ async function start(c: C, e?: string) {
 <form method="post" action="${at("/start")}" class="stack" style="gap:24px" data-calc>${pickFarm(fs, f, !!val(c, "other", c.form ? "" : "1"))}
 <fieldset style="border:0;margin:0;padding:0"><legend class="lab">언제 선물하시나요?</legend><div class="pick">${ds.map(([d, n]) => h`<label><input type="radio" name="due" value="${d}" data-name="${n}" ${due === d ? "checked" : ""}><span>${n} <small>${kday(d)}</small></span></label>`)}<label><input type="radio" name="due" value="day" ${due === "day" ? "checked" : ""}><span>창립일 같은 다른 날</span></label></div><div id="day" style="margin-top:12px"><label>받을 날짜<input type="date" name="day" min="${kst(60)}" max="${kst(600)}" value="${val(c, "day")}"></label></div></fieldset>
 <fieldset style="border:0;margin:0;padding:0"><legend class="lab">어떤 세트로 할까요?</legend><div class="pick">${ks.map((k) => h`<label><input type="radio" name="set" value="${k.key}" data-kit="${k.name}" data-won="${k.price}" data-g="${k.grams}" data-max="${most(k.grams)}" ${kit === k.key ? "checked" : ""}><span><b>${k.name}</b><small>한 세트 ${won(k.price)}</small></span></label>`)}</div></fieldset>
-<div class="cnt" data-min="${MIN}"><label for="count">몇 세트가 필요하세요?<small data-range>${ks.map((k) => `${k.name}은 ${MIN}~${most(k.grams)}세트`).join(", ")}</small></label><div><button type="button" data-step="-10" aria-label="10세트 줄이기">−</button><input id="count" name="count" inputmode="numeric" required maxlength="4" value="${val(c, "count", "250")}"><button type="button" data-step="10" aria-label="10세트 늘리기">+</button></div><p class="small" data-note aria-live="polite"></p></div>
+<div class="cnt" data-min="${MIN}"><label for="count">몇 세트가 필요하세요?<small data-range>${ks.map((k) => `${k.name}은 ${MIN}~${most(k.grams).toLocaleString("ko-KR")}세트`).join(", ")}</small></label><div><button type="button" data-step="-10" aria-label="10세트 줄이기">−</button><input id="count" name="count" inputmode="numeric" required maxlength="4" value="${val(c, "count", "250")}"><button type="button" data-step="10" aria-label="10세트 늘리기">+</button></div><p class="small" data-note aria-live="polite"></p></div>
 <div class="deal">${shot("gift", "초록색 상자에 담긴 나무 뚜껑 꿀병과 하얀 아까시 꽃", 864, 850, "AI로 만든 연출 사진. 실제 병과 상자는 다를 수 있어요")}<div class="sum" aria-live="polite"><span class="sub">예상 금액</span><b class="big num" id="total"></b><span class="num" id="kg"></span><p class="small" style="margin-top:8px">꿀, 병과 상자, 회사 이름 띠지, 검사, 한 곳 배송이 들어 있어요. 세금과 최종 금액은 견적서로 알려 드려요.</p></div></div>
 <section class="plan" aria-labelledby="planh"><h2 id="planh">돈도 벌처럼,<br>철 따라 움직여요</h2><p class="sub">한꺼번에 내지 않아요. 일이 하나 끝날 때마다 한 번씩, 세 번에 나눠 내요.</p><ol>${PAYS.map((p, j) => h`<li style="--c:${HUES[j][2]};--w:${p.pct}"><div class="top"><b>${p.name} <i>${p.pct}%</i></b><strong class="num" data-pct="${p.pct}"></strong></div><span class="when">${p.when}</span><em>${p.wit}</em><span>${p.why}</span></li>`)}</ol><p class="bad"><b>벌도 쉬는 해가 있어요.</b> 흉년이 들면 동의를 받아 다른 양봉장으로 바꿔요. 그래도 어려우면 받은 돈을 돌려드려요.</p></section>
 ${brief(safe, kst(), at("/safe"))}
@@ -315,14 +344,17 @@ async function paper(t: string) {
 }
 
 /* ---------- 농가 화면 ---------- */
-const join = (c: C, e?: string) => page({ title: "농가 입점", status: e ? 400 : 200, body: h`<div class="full">${shot("hands", "꿀이 가득 찬 벌집틀을 두 손으로 들어 올리는 모습", 1248, 760)}</div><div class="stack"><h1>꿀을 뜨기 전에<br>팔 곳을 정해요</h1><p>회사 한 곳이 한 해 선물할 꿀을 미리 예약해요. 남는 꿀 한 드럼 안쪽만 맡기시면 돼요.</p></div>
+async function join(c: C, e?: string) {
+  const x = (await leads()).find((l) => l.id === String(val(c, "lead", c.url.searchParams.get("lead") ?? "")));
+  return page({ title: "농가 입점", status: e ? 400 : 200, body: h`<div class="full">${shot("hands", "꿀이 가득 찬 벌집틀을 두 손으로 들어 올리는 모습", 1248, 760)}</div><div class="stack"><h1>꿀을 뜨기 전에<br>팔 곳을 정해요</h1><p>회사 한 곳이 한 해 선물할 꿀을 미리 예약해요. 벌통 수에 맞는 양만 맡기시면 돼요.</p></div>
 <ol class="steps"><li><b>1. 가입</b><span>이름과 전화번호만 적어요. 가입비는 없어요.</span></li><li><b>2. 자격 확인</b><span>양봉농가 등록증을 찍어 올리면 확인 전화를 드려요.</span></li><li><b>3. 회사 연결</b><span>받으실 금액을 먼저 보고, 하실지 정해요.</span></li><li><b>4. 납품</b><span>병과 상자는 보내 드려요. 꿀을 담아 보내시면 돼요.</span></li></ol>
 <p class="ok">농가가 받는 금액은 <b>자격이 확인된 농가 본인에게만</b> 보여요. 회사에는 벌통 수와 받는 금액이 보이지 않아요.</p>${err(e)}
-<form method="post" action="${at("/join")}" class="stack" style="gap:20px"><h2>가입하기</h2><label>대표자 이름<small>등록증에 적힌 이름</small><input name="owner" required maxlength="20" autocomplete="name" value="${val(c, "owner")}"></label><label>양봉장 이름<small>회사에 보이는 이름이에요.</small><input name="name" required maxlength="24" value="${val(c, "name")}"></label><div class="row"><label>시·도<select name="area" required><option value="">고르기</option>${AREAS.map((a) => h`<option ${val(c, "area") === a ? "selected" : ""}>${a}</option>`)}</select></label><label>시·군·구<input name="city" required maxlength="12" value="${val(c, "city")}" placeholder="예: 충주시"></label></div><label>전화번호<input name="phone" type="tel" required maxlength="14" autocomplete="tel" value="${val(c, "phone", c.buyer?.phone)}"></label>${PASS}${consent("입점과 자격 확인을 위한")}<button class="btn">가입하고 자격 확인하러 가기</button></form><p>이미 가입하셨나요? <a href="${at("/login?as=farm")}">로그인</a></p>` });
+<form method="post" action="${at("/join")}" class="stack" style="gap:20px">${x ? h`<input type="hidden" name="lead" value="${x.id}">` : ""}<h2>가입하기</h2><label>대표자 이름<small>등록증에 적힌 이름</small><input name="owner" required maxlength="20" autocomplete="name" value="${val(c, "owner")}"></label><label>양봉장 이름<small>회사에 보이는 이름이에요.</small><input name="name" required maxlength="24" value="${val(c, "name", x?.name)}"></label><div class="row"><label>시·도<select name="area" required><option value="">고르기</option>${AREAS.map((a) => h`<option ${val(c, "area", x?.area) === a ? "selected" : ""}>${a}</option>`)}</select></label><label>시·군·구<input name="city" required maxlength="12" value="${val(c, "city", x?.city)}" placeholder="예: 충주시"></label></div><label>전화번호<input name="phone" type="tel" required maxlength="14" autocomplete="tel" value="${val(c, "phone", c.buyer?.phone)}"></label>${PASS}${consent("입점과 자격 확인을 위한")}<button class="btn">가입하고 자격 확인하러 가기</button></form><p>이미 가입하셨나요? <a href="${at("/login?as=farm")}">로그인</a></p>` });
+}
 async function joinPost(c: C) {
   const f = c.form!, owner = text(f, "owner", "대표자 이름을", 20, 2), name = text(f, "name", "양봉장 이름을", 24, 2), area = AREAS.find((a) => a === f.get("area")) ?? stop("시·도를 골라 주세요."), city = text(f, "city", "시·군·구를", 12, 2), place = area === "세종" ? "세종 세종시" : `${area} ${city}`, phone = phoneOf(f), pass = passOf(f);
   if (area !== "세종" && !/^[가-힣]+(시|군|구)$/.test(city)) stop("시·군·구 이름만 적어 주세요. 예: 충주시"); agree(f); await limit(`join|${c.ip}`, 20);
-  const fid = id(), [ok] = await sql`insert into honey.farms (id, phone, pass, owner, name, place, created) values (${fid}, ${phone}, ${mkpass(pass)}, ${owner}, ${name}, ${place}, ${kst()}) on conflict (phone) do nothing returning id`;
+  const fid = id(), [ok] = await sql`insert into honey.farms (id, phone, pass, owner, name, place, created, page) values (${fid}, ${phone}, ${mkpass(pass)}, ${owner}, ${name}, ${place}, ${kst()}, ${JSON.stringify(f.get("lead") ? { lead: clean(f.get("lead")).slice(0, 40) } : {})}::text::jsonb) on conflict (phone) do nothing returning id`;
   if (!ok) stop("이미 가입한 전화번호예요. 로그인해 주세요.");
   return go("/me/check?pw=1", await login(fid, 60));
 }
@@ -462,7 +494,12 @@ async function adminDo(c: C, rid: string): Promise<Response> {
   else return none();
   return go("/admin");
 }
+function leadDesk(gs: Lead[]) {
+  return h`<h2>아직 함께하지 않는 양봉장</h2><p class="sub">공개 화면에 흑백으로 나와요. 통화해서 싫다고 하시면 숨겨 주세요.</p><section class="box"><ul class="logs">${gs.map((x) => h`<li><b>${x.name}</b> ${x.area} ${x.city} <span class="tag ${x.state === "on" ? "" : "w"}">${x.state === "on" ? "흑백으로 보임" : x.state === "join" ? "함께함" : "숨김"}</span><br><a class="small" href="${x.url}" target="_blank" rel="noopener">${x.src}</a>${x.state === "join" ? "" : h`<form method="post" action="${at(`/admin/lead/${x.id}`)}" style="margin-top:8px" ${x.state === "off" ? new Raw('data-ask="농가가 빼 달라고 한 곳일 수 있어요. 올려도 된다고 하셨나요?"') : ""}><input type="hidden" name="do" value="${x.state === "on" ? "off" : "on"}"><button class="btn line mini">${x.state === "on" ? "숨기기" : "다시 보이기"}</button></form>`}</li>`)}</ul></section>
+<details class="box"><summary><b>흑백 양봉장 더하기</b></summary><form method="post" action="${at("/admin/lead")}" class="stack" style="gap:18px;margin-top:14px"><input type="hidden" name="do" value="add"><label>양봉장 이름<small>상호만 적어 주세요. 사람 이름은 적지 마세요.</small><input name="name" required maxlength="24"></label><div class="row"><label>시·도<select name="area" required><option value="">고르기</option>${AREAS.map((a) => h`<option>${a}</option>`)}</select></label><label>시·군·구<input name="city" maxlength="12"></label></div><label>어디에 공개되어 있나요?<input name="src" required maxlength="30" placeholder="예: 농장 홈페이지"></label><label>그 주소<small>구글 지도 주소는 쓸 수 없어요.</small><input name="url" type="url" required maxlength="300"></label><button class="btn">더하기</button></form></details>`;
+}
 async function admin(e?: string, tab = "", c?: C) {
+  const gs = tab === "farms" ? await leads(true) : [];
   const fs = await sql`select f.*, (select count(*)::int from honey.farms x where x.id <> f.id and x.regno <> '' and replace(x.regno, ' ', '') = replace(f.regno, ' ', '')) twins from honey.farms f where owner <> '' order by (state = 'wait') desc, created desc limit 300`, rs = await sql`select r.*, f.name fname, f.phone fphone, (select b.no from honey.bonds b where b.req_id = r.id) bondno, (select count(*)::int from honey.logs l where l.req_id = r.id) logs, (select coalesce(sum(l.kg), 0)::int from honey.logs l where l.req_id = r.id) kg, f.hives fhives, f.regno fregno, (select x.name from honey.offers o join honey.farms x on x.id = o.farm_id where o.req_id = r.id and o.state = 'ask') asking, (select x.phone from honey.offers o join honey.farms x on x.id = o.farm_id where o.req_id = r.id and o.state = 'ask') aphone from honey.reqs r left join honey.farms f on f.id = r.farm_id order by (r.state in ('done','cancel')), r.created desc limit 300`, ks = await kits();
   const live = rs.filter((r) => LIVE.includes(r.state)), sum = (k: string) => live.reduce((a, r) => a + r[k] * r.count, 0), wait = fs.filter((f) => f.state === "wait");
   const next: Record<string, string> = { new: "회사 확인함, 양봉장 찾기", match: "계약과 계약금 확인함", sign: "채밀 완료로 넘기기", harvest: "검사 통과로 넘기기", test: "중도금 확인함, 포장 시작", pack: "납품까지 마침" };
@@ -471,7 +508,7 @@ async function admin(e?: string, tab = "", c?: C) {
 ${tab === "reqs" && !rs.length ? h`<p class="sub">아직 없어요.</p>` : ""}${shownR.map((r) => h`<section class="box"><span class="tag ${r.state === "new" ? "r" : "w"}">${FLOW[stepOf(r.state)]?.[1] ?? "취소"}</span><h3>${r.company} <span class="sub small">${r.region}</span></h3>${duty(r) ? h`<p class="duty">${duty(r)}</p>` : waits(r) && r.state !== "cancel" ? h`<p class="sub">${waits(r)}를 기다리고 있어요</p>` : ""}<dl class="kv num"><dt>담당자</dt><dd>${r.person} <a href="tel:${r.phone}">${tel(r.phone)}</a>${r.email ? h`<br>${r.email}` : ""}</dd><dt>선물</dt><dd>${r.due_name}, ${r.kit} × ${r.count}</dd><dt>회사 금액</dt><dd>${won(r.price * r.count)}</dd><dt>농가 금액</dt><dd>${won(r.pay * r.count)}</dd>${r.fname ? h`<dt>양봉장</dt><dd>${r.fname} ${/^0/.test(r.fphone) ? h`<a href="tel:${r.fphone}">${tel(r.fphone)}</a>` : ""}</dd>` : r.state === "seek" ? h`<dt>묻는 중</dt><dd>${r.asking ?? "맞는 농가 없음"}</dd>` : ""}${r.more.ready ? h`<dt>농가 계좌</dt><dd>${r.more.paid2 ? "정산이 끝나 지움" : h`${r.more.bank} ${open(r.more.acct) || "열 수 없음. 농가에 다시 물어보세요"}<br>${r.more.holder}`}</dd><dt>사업자</dt><dd>${r.more.biz ? h`${r.more.biz}<br><span class="${r.more.nts === "계속사업자" ? "tag" : "tag r"}">${r.more.nts || "국세청 확인 전. 홈택스에서 확인"}</span>` : "없음"}</dd>` : ""}<dt>두 번째 확인</dt><dd>${r.more.again ? `${r.more.again.day} ${r.more.again.how}` : "-"}</dd><dt>회사 확인</dt><dd>${r.more.coOk || "-"}</dd><dt>채밀 기록</dt><dd>${r.logs}건, ${r.kg}kg / ${kg(r.count * r.grams)}${r.kg && r.fhives ? h`<br><span class="sub small">벌통당 ${Math.round(r.kg / r.fhives * 10) / 10}kg</span>` : ""}</dd>${r.testno ? h`<dt>검사</dt><dd>${r.testno}</dd>` : ""}</dl><div class="row">${r.aphone ? sms(r.aphone, `[${NAME}] 함께할 회사가 있어요. 받으실 금액을 보고 정해 주세요. ${SITE}/me`, "농가에 문자로 알리기") : ""}${!["cancel"].includes(r.state) ? sms(r.phone, `[${NAME}] ${r.company} 선물 진행 상황이에요. ${SITE}/r/${r.token}`, "회사에 문자로 알리기") : ""}</div>${work(r)}${LIVE.includes(r.state) && r.state !== "done" ? h`<details><summary><b>${r.bondno ? `회사 증권 올림 (${r.bondno})` : "이 회사의 선금보증 증권 올리기"}</b></summary><form method="post" enctype="multipart/form-data" action="${at(`/admin/bond/${r.id}`)}" class="stack" style="margin-top:12px"><p class="sub small">이 회사만 볼 수 있어요. 회사 진행 화면에 바로 보여요.</p><label>기관<input name="org" required maxlength="40" value="SGI서울보증"></label><label>증권번호<input name="no" required maxlength="40"></label><label>보증 금액<input name="amount" inputmode="numeric" required value="${parts(r.price * r.count)[0]}"></label><label>끝나는 날<input type="date" name="until" required></label><label>증권 사진<input type="file" name="photo" accept="image/*" required></label><button class="btn line mini">올리기</button></form></details>` : ""}${next[r.state] && ready(r) ? h`<form method="post" enctype="multipart/form-data" action="${at(`/admin/req/${r.id}`)}" class="stack"><input type="hidden" name="from" value="${r.state}">${r.state === "harvest" ? h`<label>검사 기관과 성적서 번호<input name="testno" required maxlength="60"></label><label>성적서 사진<small>회사도 봐요. 농가 주소와 전화번호는 가려 주세요.</small><input type="file" name="photo" accept="image/*" required></label>` : ""}<button class="btn mini">${next[r.state]}</button></form>` : ""}${!["done", "cancel"].includes(r.state) ? h`<form method="post" action="${at(`/admin/req/${r.id}`)}" data-ask="이 신청을 취소할까요?"><input type="hidden" name="from" value="${r.state}"><input type="hidden" name="cancel" value="1"><button class="btn red mini">취소</button></form>` : ""}${r.buyer_id ? h`<details><summary class="sub small">회사 비밀번호 새로 정해 주기</summary><form method="post" action="${at(`/admin/do/${r.id}`)}" class="stack" style="margin-top:10px" data-ask="담당자와 통화하셨나요?"><input type="hidden" name="do" value="bpass"><label>새 비밀번호<input name="pass" required minlength="8" maxlength="72" autocomplete="off"></label><button class="btn line mini">바꾸기</button></form></details>` : ""}</section>`)}
 ${tab === "farms" && !fs.length ? h`<p class="sub">아직 없어요.</p>` : ""}${shownF.map((f) => h`<section class="box"><span class="tag ${f.state === "wait" ? "r" : onNow(f) ? "" : "w"}">${f.state === "wait" ? "자격 확인 필요" : onNow(f) ? `입점 중 (${f.until}까지)` : f.state === "on" ? "확인 기간 지남" : f.state === "back" ? "다시 올리기 기다림" : f.state === "off" ? "숨김" : "서류 안 올림"}</span><h3>${f.name} <span class="sub small">${f.place}</span></h3><dl class="kv num"><dt>대표자</dt><dd>${f.owner} <a href="tel:${f.phone}">${tel(f.phone)}</a></dd><dt>등록번호</dt><dd>${f.regno || "-"}</dd><dt>벌통</dt><dd>${f.hives}통, ${f.moves ? "이동" : "고정"}</dd><dt>맡길 수 있는 양</dt><dd>${capKg(f)}kg</dd>${f.proof.office ? h`<dt>관청 확인</dt><dd>${f.checked}<br>${f.proof.office}</dd>` : ""}</dl>${f.regno ? h`<b>저절로 견주어 본 결과</b>${markList(autoMarks(f as unknown as Parameters<typeof autoMarks>[0]))}` : ""}${f.doc ? h`<a class="btn line mini" href="${at(`/img/${f.doc}`)}" target="_blank" rel="noopener">등록증 사진 보기</a>` : ""}
 ${f.state === "wait" ? h`<form method="post" action="${at(`/admin/farm/${f.id}`)}" class="stack"><b>세 가지를 모두 확인해야 입점돼요</b><label class="tick"><input type="checkbox" name="c1" value="1" required><span>등록증의 이름과 번호가 적은 것과 같아요</span></label><label class="tick"><input type="checkbox" name="c2" value="1" required><span>시·군·구청에 물어 등록이 살아 있음을 확인했어요</span></label><label>어느 관청 어느 부서에 물으셨나요?<small>회사에도 보여요. 직원 이름은 적지 마세요.</small><input name="office" required maxlength="40" placeholder="예: 충주시청 축산과"></label><label class="tick"><input type="checkbox" name="c3" value="1" required><span>본인과 통화했어요</span></label><button class="btn mini" name="do" value="ok">입점 승인</button></form><form method="post" action="${at(`/admin/farm/${f.id}`)}" class="stack"><label>돌려보내는 까닭<input name="note" required maxlength="100" placeholder="예: 사진이 흐려 번호가 안 보여요"></label><button class="btn red mini" name="do" value="back">다시 올려 달라고 하기</button></form>` : ""}${onNow(f) ? h`<form method="post" action="${at(`/admin/farm/${f.id}`)}" class="stack"><label>숨기는 까닭<input name="note" required maxlength="100"></label><button class="btn red mini" name="do" value="off">회사에 안 보이게 하기</button></form>` : ""}${f.state === "off" ? h`<form method="post" action="${at(`/admin/farm/${f.id}`)}"><button class="btn line mini" name="do" value="draft">등록증부터 다시 받기</button></form>` : ""}<details><summary class="sub small">비밀번호 새로 정해 주기</summary><form method="post" action="${at(`/admin/farm/${f.id}`)}" class="stack" style="margin-top:10px" data-ask="본인과 통화하셨나요?"><label>새 비밀번호<input name="pass" required minlength="8" maxlength="72" autocomplete="off"></label><button class="btn line mini" name="do" value="pass">바꾸기</button></form></details></section>`)}
-${tab !== "price" ? "" : h`<h2>세트 값</h2><form method="post" action="${at("/admin/price")}" class="box">${ks.map((k) => h`<h3>${k.name}</h3><div class="row"><label>회사가 내는 값<input name="price_${k.key}" inputmode="numeric" value="${k.price}"></label><label>농가가 받는 값<input name="pay_${k.key}" inputmode="numeric" value="${k.pay}"></label></div>`)}<p class="sub small">바꾼 값은 앞으로 들어오는 신청부터 쓰여요. 이미 들어온 신청은 그때 값 그대로예요.</p><button class="btn mini">저장</button></form>${passForm("/admin/pass")}<form method="post" action="${at("/logout")}"><button class="btn line mini">로그아웃</button></form>`}` });
+${tab === "farms" ? leadDesk(gs) : ""}${tab !== "price" ? "" : h`<h2>세트 값</h2><form method="post" action="${at("/admin/price")}" class="box">${ks.map((k) => h`<h3>${k.name}</h3><div class="row"><label>회사가 내는 값<input name="price_${k.key}" inputmode="numeric" value="${k.price}"></label><label>농가가 받는 값<input name="pay_${k.key}" inputmode="numeric" value="${k.pay}"></label></div>`)}<p class="sub small">바꾼 값은 앞으로 들어오는 신청부터 쓰여요. 이미 들어온 신청은 그때 값 그대로예요.</p><button class="btn mini">저장</button></form>${passForm("/admin/pass")}<form method="post" action="${at("/logout")}"><button class="btn line mini">로그아웃</button></form>`}` });
 }
 async function adminReq(c: C, rid: string) {
   const f = c.form!, from = clean(f.get("from")), [r] = await sql`select r.*, (select coalesce(sum(l.kg), 0)::int from honey.logs l where l.req_id = r.id) kg from honey.reqs r where id = ${rid}`;
@@ -491,7 +528,7 @@ async function adminReq(c: C, rid: string) {
 }
 async function adminFarm(c: C, fid: string) {
   const f = c.form!, what = clean(f.get("do")), [a] = await sql`select * from honey.farms where id = ${fid} and owner <> ''`; if (!a) stop("없는 농가예요.");
-  if (what === "ok") { if (a.state !== "wait") stop("확인을 기다리는 농가가 아니에요."); if (!f.get("c1") || !f.get("c2") || !f.get("c3")) stop("세 가지를 모두 확인해야 입점돼요."); const office = text(f, "office", "물어본 관청을", 40, 3); await sql`update honey.farms set state = 'on', doc = '', note = '', checked = ${kst()}, until = ${kst(365)}, proof = ${JSON.stringify({ office })}::text::jsonb where id = ${fid}`; await drop(a.doc); await seekAll(); }
+  if (what === "ok") { if (a.state !== "wait") stop("확인을 기다리는 농가가 아니에요."); if (!f.get("c1") || !f.get("c2") || !f.get("c3")) stop("세 가지를 모두 확인해야 입점돼요."); const office = text(f, "office", "물어본 관청을", 40, 3); await sql`update honey.farms set state = 'on', doc = '', note = '', checked = ${kst()}, until = ${kst(365)}, proof = ${JSON.stringify({ office })}::text::jsonb where id = ${fid}`; if (a.page.lead) await sql`update honey.leads set state = 'join' where id = ${a.page.lead}`; await drop(a.doc); await seekAll(); }
   else if (what === "back") { if (a.state !== "wait") stop("확인을 기다리는 농가가 아니에요."); await sql`update honey.farms set state = 'back', doc = '', note = ${text(f, "note", "까닭을", 100)} where id = ${fid}`; await drop(a.doc); }
   else if (what === "off") { await sql`update honey.farms set state = 'off', note = ${text(f, "note", "까닭을", 100)} where id = ${fid}`; const l = await sql`update honey.offers set state = 'no' where farm_id = ${fid} and state = 'ask' returning req_id`; for (const o of l) await seek(o.req_id); }
   else if (what === "draft") { if (a.state !== "off") stop("숨긴 농가가 아니에요."); await sql`update honey.farms set state = 'draft', note = '' where id = ${fid}`; }
@@ -552,6 +589,7 @@ async function route(req: Request): Promise<Response> {
     if (s[0] === "r" && s[2]) return again(async (m) => status(c, s[1], m), () => rPost(c, s[1], s[2]));
     if (s[0] === "company") return c.buyer ? again((m) => company(c, m), () => companyPost(c, s[1])) : go("/login");
     if (p === "/join") return again((m) => join(c, m), () => joinPost(c));
+    if (s[0] === "lead" && s[1]) return again((m) => leadPage(c, s[1], m), () => leadPost(c, s[1]));
     if (p === "/login") return again((m) => loginPage(c, m), () => loginPost(c));
     if (p === "/logout") { await sql`delete from honey.sessions where token = ${sha(token)}`; return go("/", `${COOKIE}=; ${TAIL}; Max-Age=0`); }
     if (p === "/admin/set") return again(oops, () => setPost(c));
@@ -570,6 +608,7 @@ async function route(req: Request): Promise<Response> {
       if (s[1] === "do") return again((m) => admin(m), () => adminDo(c, s[2]));
       if (s[1] === "req") return again((m) => admin(m), () => adminReq(c, s[2]));
       if (s[1] === "farm") return again((m) => admin(m), () => adminFarm(c, s[2]));
+      if (s[1] === "lead") return again((m) => admin(m, "farms"), () => adminLead(c, s[2] ?? ""));
       if (s[1] === "safe") return again((m) => adminSafe(c, m), () => adminSafePost(c));
       if (s[1] === "bond") return again((m) => admin(m), () => adminBond(c, s[2]));
       if (s[1] === "price") return again((m) => admin(m, "price"), () => adminPrice(c));
@@ -580,6 +619,7 @@ async function route(req: Request): Promise<Response> {
   if (p === "") return home(c);
   if (p === "/start") return start(c);
   if (p === "/farms") return farms(c);
+  if (s[0] === "lead" && s[1]) return leadPage(c, s[1]);
   if (p === "/safe") return safePage(c);
   if (p === "/admin/safe") return who === "admin" ? adminSafe(c) : go("/login?as=admin");
   if (s[0] === "farm" && s[1]) return farmPage(c, s[1]);
