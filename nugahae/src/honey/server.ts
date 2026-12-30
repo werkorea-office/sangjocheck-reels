@@ -180,14 +180,14 @@ const passOf = (f: FormData) => { const p = String(f.get("pass") ?? ""); if (p.l
 const saved = (c: C, phone = "") => (c.url.searchParams.get("pw") ? h`<p class="ok"><b>비밀번호가 설정됐어요.</b><br>${phone ? `다음부터 전화번호 ${tel(phone)}와 이 비밀번호로 로그인하세요.` : "다음부터 이 비밀번호로 로그인하세요."}</p>` : "");
 
 /* ---------- 손님 화면 ---------- */
-const SEASON = [["1~4월", "양봉장 선택과 계약"], ["5~6월", "채밀과 채밀 정보 등록"], ["7~8월", "품질 검사와 포장"], ["9월", "추석 전 납품"]];
+const SEASON = [["1~4월", "양봉장 선택과 계약"], ["5~6월", "채밀과 기록 등록"], ["7~8월", "품질 검사와 포장"], ["9월", "추석 전 납품"]];
 const FACT = h`<p class="small">과일과 씨앗을 얻는 세계 작물의 약 75%가 벌 같은 꽃가루 매개자의 도움을 받아요. <span class="nw">(유엔식량농업기구)</span></p>`;
 async function home(c: C) {
   const all = await openFarms(), gray = await tally(), real = all.length, l = real ? all.slice(0, 3) : examples(), sum = real + total(gray);
   return page({ card: "회사 한 곳과 양봉장 한 곳을 연결하는 국산 꿀 선물 서비스예요.", title: NAME, home: true, wide: true, who: role(c), top: h`<section class="hero main"><div><div class="txt stack"><h1>꿀벌이 사라져도 인류는 살아요.<br>다만, 과일이 귀해져요.</h1><p>올해 임직원 선물은 국산 꿀로 준비하세요.</p></div>${shot("hero-full", "아까시 꽃 아래 나무 탁자에 놓인 꿀 네 병. 연한 노랑부터 짙은 밤색까지 색이 다르다", 1080, 1440)}</div></section>`, body: h`
-<nav class="two" aria-label="시작하기"><a href="${at("/start")}"><span class="pic"><img src="/nugahae/images/honey/gift.webp" alt=""></span><span class="t"><b>기업 고객</b><span>임직원 선물 신청</span></span></a><a href="${at("/join")}"><span class="pic"><img src="/nugahae/images/honey/hands.webp" alt=""></span><span class="t"><b>양봉농가</b><span>입점 심사 신청</span></span></a></nav>
+<nav class="two" aria-label="시작하기"><a href="${at("/start")}"><span class="pic"><img src="/nugahae/images/honey/building.webp" alt=""></span><span class="t"><b>기업 고객</b><span>임직원 선물 신청</span></span></a><a href="${at("/join")}"><span class="pic"><img src="/nugahae/images/honey/hands.webp" alt=""></span><span class="t"><b>양봉농가</b><span>입점 심사 신청</span></span></a></nav>
 <section class="stack"><h2>회사 한 곳과 양봉장 한 곳의<br>연간 구매 계약</h2><p>봄에 양봉장을 선택해 계약하고, 그해 생산한 꿀을 명절 선물로 받아요. 회사는 믿을 수 있는 선물을 준비하고, 농가는 안정적인 판로를 확보해요.</p></section>
-<section style="margin-top:0!important"><ol class="jars">${SEASON.map(([m, t], i) => h`<li>${jar([0.2, 0.55, 0.8, 1][i], HUES[Math.min(i, 2)][2])}<b>${m}</b><span>${t}</span></li>`)}</ol></section>
+<section style="margin-top:0!important"><ol class="jars">${SEASON.map(([m, t], i) => h`<li><img src="/nugahae/images/honey/jar-${i + 1}.webp" alt="" width="594" height="799" loading="lazy"><div><b>${m}</b><span>${t}</span></div></li>`)}</ol><p class="sub small" style="margin-top:14px">꿀병 사진은 AI로 만든 연출 사진이에요.</p></section>
 <section class="mapsec"><div class="stack"><h2>전국 양봉장 <span class="num">${sum.toLocaleString("ko-KR")}</span>곳을<br>조사했어요</h2><p>${real ? h`그중 ${real}곳은 자격을 확인했어요. 나머지는 아직 계약하지 않은 곳이에요.` : "공개된 자료에서 찾은 곳이고, 아직 계약하지 않았어요."}${total(gray) > 200 ? " 꿀을 파는 곳으로 신고된 상호도 섞여 있어요." : ""} 자격이 확인된 양봉장부터 예약을 받아요.</p>${combKey(all)}<a class="btn dark" href="${at("/farms")}">우리 지역 양봉장 보기</a></div>${combMap(all, gray)}</section>
 <section class="stack" style="gap:18px"><h2>${real ? "자격이 확인된 양봉장이에요" : "양봉장 소개 페이지 예시"}</h2><div class="cards">${l.map(card)}</div></section>`, end: h`<section class="end"><div><div class="stack" style="gap:20px"><h2>직원에게는 좋은 선물,<br>농가에는 안정적인 판로,<br>자연에는 건강한 생태계.</h2>${FACT}<a class="btn gold" href="${at("/start")}">예상 금액 확인하기</a></div>${shot("gift", "초록색 상자에 담긴 나무 뚜껑 꿀병과 하얀 아까시 꽃", 864, 850, "AI로 만든 연출 사진. 실제 병과 상자는 다를 수 있어요")}</div></section>` });
 }
