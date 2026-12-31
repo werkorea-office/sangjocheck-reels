@@ -51,6 +51,6 @@ input,textarea,select{border-color:#cfc7b2}
 @media (min-width:481px) and (max-width:759px){.hero.main .shot img{height:340px}}
 @media (min-width:760px){.hero.main .shot img{height:min(76vh,640px);object-position:50% 100%}.two{gap:20px}.two .t{padding:22px 70px 24px 26px}.two a b{font-size:26px}.two .t::after{right:24px;width:36px;height:41px;margin-top:-20px}.jars{grid-template-columns:repeat(4,1fr);gap:16px}.jars li>div{padding:18px 20px 22px}.why{grid-template-columns:1fr}.end a.btn{max-width:360px}}
 .box .card{display:block;background:none;box-shadow:none;border-radius:0;overflow:visible}.box .card .ph{border-radius:16px}.box .card>b,.box .card>.sub{padding:0}.box .card>.chips{padding:10px 0 0}
-details.box{display:block}details.box>summary{min-height:0;padding:2px 0}.hero.main .txt p{font-weight:700}
+.dots{display:grid;gap:8px;padding-left:18px;list-style:disc}.dots li::marker{color:#d9a400}details.box{display:block}details.box>summary{min-height:0;padding:2px 0}.hero.main .txt p{font-weight:700}
 @media print{.box,.paper{box-shadow:none}}
 `;

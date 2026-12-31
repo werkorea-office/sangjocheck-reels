@@ -9,7 +9,7 @@ export function autoMarks(f: { regno: string; place: string; hives: number; twin
   const root = (f.place.split(/\s+/).filter((x) => /[시군구]$/.test(x)).pop() ?? f.place.split(/\s+/).pop() ?? "").replace(/(특별자치시|광역시|시|군|구)$/, ""), no = f.regno.replace(/\s/g, "");
   return [
     { ok: !!root && no.includes(root), name: "등록번호와 지역", text: no.includes(root) && root ? `등록번호에 "${root}"이 있어요` : `등록번호에 "${root || f.place}"이 없어요. 등록증과 다시 견주어 보세요` },
-    { ok: f.hives >= 30 ? true : f.hives >= 10 ? null : false, name: "벌통 수", text: f.hives >= 30 ? `${f.hives}통. 등록 기준(30통)을 넘어요` : f.hives >= 10 ? `${f.hives}통. 토종벌이라야 등록 대상이에요. 벌 종류를 물어보세요` : "등록 기준(토종벌 10통)에 못 미쳐요" },
+    { ok: f.hives >= 30 ? true : f.hives >= 10 ? null : false, name: "봉군 수", text: f.hives >= 30 ? `${f.hives}군. 등록 기준(30군)을 넘어요` : f.hives >= 10 ? `${f.hives}군. 토종벌이라야 등록 대상이에요. 벌 종류를 물어보세요` : "등록 기준(토종벌 10군)에 못 미쳐요" },
     { ok: !f.twins, name: "번호 겹침", text: f.twins ? `같은 등록번호를 쓴 농가가 ${f.twins}곳 더 있어요` : "같은 번호를 쓴 다른 농가가 없어요" },
   ];
 }
